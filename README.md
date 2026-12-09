@@ -6,8 +6,13 @@
 
 English | [Japanese](README.ja.md)
 
-An executable specification of Goldilocks, the latest proposal for Ethereum's consensus algorithm: written as x86-64
-assembly inside Lean, proven to refine the Lean specification, and run on real x86-64 hardware.
+A verified concrete implementation of the formal specification of Goldilocks, the latest proposal for Ethereum's
+consensus algorithm: written as x86-64 assembly inside Lean, proven to refine that formal specification, and run on
+real x86-64 hardware.
+
+> [!WARNING]
+> **Work in progress.** Only one function of Goldilocks, `TimeGrid.slotOf`, is implemented and proven so far. The
+> rest (blocks, votes, fork choice) is not implemented yet, so this is not a complete implementation of Goldilocks.
 
 ## What this is
 
@@ -104,7 +109,7 @@ ends. It exits 0 only when every result matches and nothing is left on Hetzner C
 | `lakefile.toml`, `GoldilocksAsm/` | The x86 layer: the Lake package `goldilocks-asm` and its library. `Machine.lean` (semantics), `SepLogic.lean` (separation logic), `Code.lean` (the assembly), `SlotOf.lean` (the theorem), `Emit.lean` (the emitter) |
 | `EmitMain.lean`, `scripts/` | The executable `emit`, and helpers outside the library (`Audit.lean`, `Expected.lean`) |
 | `hetzner/` | The run on real x86-64 hardware |
-| `lake-manifest.json` | The pinned dependencies. verified-consensus (the specification) is a Git dependency fixed at commit `284753d`; Lake fetches it on the first build, and it is never modified |
+| `lake-manifest.json` | The pinned dependencies. verified-consensus (the formal specification) is a Git dependency fixed at commit `284753d`; Lake fetches it on the first build, and it is never modified |
 
 ## Contributing
 

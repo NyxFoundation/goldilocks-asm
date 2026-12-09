@@ -6,8 +6,12 @@
 
 [English](README.md) | 日本語
 
-Goldilocks(Ethereum のコンセンサスアルゴリズムの最新提案)の実行可能仕様。Lean の中に x86-64 アセンブリとして書かれ、
-Lean の仕様のリファインメントであることが証明され、x86-64 の実機で動く。
+Ethereum コンセンサスアルゴリズムの最新提案である Goldilocks の形式仕様に対する検証済みの具体実装プロジェクト。
+Lean の中に x86-64 アセンブリとして書かれ、形式仕様のリファインメントであることが証明され、x86-64 の実機で動く。
+
+> [!WARNING]
+> **開発途中(Work In Progress)。** いま実装され証明されているのは、Goldilocks の関数 1 つ(`TimeGrid.slotOf`)だけである。
+> 残り(ブロック、投票、フォーク選択)はまだ実装しておらず、Goldilocks の完全な実装にはなっていない。
 
 ## これは何か
 
@@ -102,7 +106,7 @@ exit 0 になるのは、すべての結果が一致し、Hetzner Cloud に何�
 | `lakefile.toml`、`GoldilocksAsm/` | x86 の層。Lake パッケージ `goldilocks-asm` とそのライブラリ。`Machine.lean`(意味論)、`SepLogic.lean`(分離論理)、`Code.lean`(アセンブリ)、`SlotOf.lean`(定理)、`Emit.lean`(出力の仕組み) |
 | `EmitMain.lean`、`scripts/` | 実行ファイル `emit` と、ライブラリに含めない補助(`Audit.lean`、`Expected.lean`) |
 | `hetzner/` | x86-64 実機での実行 |
-| `lake-manifest.json` | 固定した依存。verified-consensus(仕様)はコミット `284753d` に固定した Git の依存で、最初のビルドで Lake が取得する。中身は変更しない |
+| `lake-manifest.json` | 固定した依存。verified-consensus(形式仕様)はコミット `284753d` に固定した Git の依存で、最初のビルドで Lake が取得する。中身は変更しない |
 
 ## コントリビュート
 
