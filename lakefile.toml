@@ -1,0 +1,21 @@
+name = "goldilocks-asm"
+version = "0.1.0"
+defaultTargets = ["GoldilocksAsm"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# verified-consensus, pinned at commit 284753d. Lake fetches it as a Git dependency; its contents are untouched.
+[[require]]
+name = "consensus-lean"
+git = "https://github.com/ethlabs-org/verified-consensus"
+rev = "284753d54450a958e323a29f295dfe5e3b71acbe"
+
+[[lean_lib]]
+name = "GoldilocksAsm"
+
+# The executable that emits a `.s` from the assembly inside Lean: `lake exe emit slotOf`
+[[lean_exe]]
+name = "emit"
+root = "EmitMain"

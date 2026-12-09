@@ -1,0 +1,54 @@
+# Inputs for slotOf: one `t slotLen` pair per line (both signed 64-bit decimals; slotLen is positive).
+# No expected values are written here. They come from evaluating this list with Lean's TimeGrid.slotOf (scripts/Expected.lean).
+
+# t = 0
+0 1
+0 12
+0 9223372036854775807
+
+# Exactly on slot boundaries and just before and after them (slotLen = 12)
+1 12
+11 12
+12 12
+13 12
+23 12
+24 12
+25 12
+119 12
+120 12
+121 12
+
+# Negative t (including exactly on boundaries and just before and after them)
+-1 12
+-11 12
+-12 12
+-13 12
+-24 12
+-1 1
+-1 9223372036854775807
+
+# slotLen = 1
+1 1
+2 1
+
+# slotLen that does not divide t
+7 3
+6 3
+5 3
+-7 3
+1000000007 4000
+
+# The maximum signed 64-bit value
+9223372036854775807 1
+9223372036854775807 2
+9223372036854775807 12
+9223372036854775807 9223372036854775806
+9223372036854775807 9223372036854775807
+9223372036854775806 9223372036854775807
+
+# The minimum signed 64-bit value
+-9223372036854775808 1
+-9223372036854775808 2
+-9223372036854775808 12
+-9223372036854775808 9223372036854775807
+-9223372036854775807 1

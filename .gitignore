@@ -1,0 +1,18 @@
+# Lake build outputs
+.lake/
+
+# OpenTofu state files and working directory (never committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+
+# SSH key and secrets dedicated to this experiment (never committed)
+.secrets/
+*.pem
+id_ed25519*
+id_rsa*
+.env
+.env.*

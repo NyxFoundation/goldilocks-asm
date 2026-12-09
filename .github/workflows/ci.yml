@@ -1,0 +1,81 @@
+# Continuous integration for goldilocks-asm: the build (which checks every proof), the
+# absence of `sorry`, the axioms of the main theorem, the reproducibility of the emitted
+# `.s`, and the DCO sign-off of every commit in a pull request.
+#
+# Every job runs on a GitHub-hosted runner (`ubuntu-latest`). The emitted assembly is not
+# executed here; running it on real x86-64 hardware is a separate, manual step (see the
+# README). No secrets are used.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, proofs, axioms, and emitted assembly
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan (the Lean toolchain is pinned by lean-toolchain)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the prebuilt mathlib cache
+        run: lake exe cache get
+
+      - name: Build the x86 layer and check its proofs
+        run: lake build
+
+      - name: Check that verified-consensus was fetched at its pinned commit
+        run: |
+          grep -q '^rev = "284753d' lakefile.toml
+          git -C .lake/packages/consensus-lean rev-parse HEAD | grep -q '^284753d'
+
+      - name: Check that the sources of the x86 layer contain no sorry
+        run: |
+          if grep -rn sorry GoldilocksAsm GoldilocksAsm.lean; then
+            echo "a sorry is left in the sources" >&2
+            exit 1
+          fi
+
+      - name: Check the axioms of the main theorem and the concrete runs in the semantics
+        run: |
+          lake env lean scripts/Audit.lean > "$RUNNER_TEMP/audit.out"
+          cat "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.slotOf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/audit.out")" = 1
+
+      - name: Emit the assembly twice and check that both outputs are identical
+        run: |
+          lake exe emit slotOf > "$RUNNER_TEMP/slotOf.1.s"
+          lake exe emit slotOf > "$RUNNER_TEMP/slotOf.2.s"
+          test -s "$RUNNER_TEMP/slotOf.1.s"
+          cmp "$RUNNER_TEMP/slotOf.1.s" "$RUNNER_TEMP/slotOf.2.s"
+
+      - name: Check that the build left verified-consensus untouched
+        run: test -z "$(git -C .lake/packages/consensus-lean status --porcelain)"
+
+      - name: Check the DCO checker against its own fixtures
+        run: python3 scripts/check-dco.py --self-test
+
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check that every commit in the pull request carries a Signed-off-by trailer
+        run: python3 scripts/check-dco.py "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
