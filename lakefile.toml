@@ -1,5 +1,5 @@
 name = "goldilocks-asm"
-version = "0.1.2"
+version = "0.1.3"
 defaultTargets = ["GoldilocksAsm"]
 
 [leanOptions]
@@ -22,7 +22,7 @@ rev = "58b530af382b0739e72531ff0a153f284b792873"
 [[lean_lib]]
 name = "GoldilocksAsm"
 
-# The executable that emits a `.s` from the assembly inside Lean: `lake exe emit slotOf`
+# The executable that emits a `.s` from the assembly inside Lean: `lake exe emit <n>`
 [[lean_exe]]
 name = "emit"
 root = "EmitMain"

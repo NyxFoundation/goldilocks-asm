@@ -35,15 +35,15 @@ git commit -s
 
 To add sign-offs to commits you have already made, rebase with `git rebase --signoff` and push again. A pull request with an unsigned commit will not be accepted until it is fixed.
 
-The CI of this repository (`.github/workflows/ci.yml`) checks the sign-off of every commit in a pull request with `scripts/check-dco.py`. On every pull request it also builds the project, checks that no `sorry` is left, checks the axioms of the main theorem, and checks that emitting the `.s` twice gives the same output.
+The CI of this repository (`.github/workflows/ci.yml`) checks the sign-off of every commit in a pull request with `scripts/check-dco.py`. On every pull request it also builds the project, checks that no `sorry` is left, checks the axioms of the main theorems, and checks that emitting the `.s` twice gives the same output.
 
 ## Before you open a pull request
 
 - Build and check locally, as in the [README](README.md): `lake build`, `! grep -rn sorry GoldilocksAsm GoldilocksAsm.lean`, and `lake env lean scripts/Audit.lean`.
-- Keep the proofs honest. Changes that weaken the main theorem `slotOf_spec` (narrowing the range of inputs, adding hypotheses), add an axiom, or leave a `sorry` are not accepted. The axioms printed by `scripts/Audit.lean` must stay within `propext`, `Classical.choice` and `Quot.sound`.
-- Do not move the pinned commit of verified-consensus (the `rev` in `lakefile.toml` and `lake-manifest.json`), and do not vendor a modified copy of it.
-- The semantics and the emitter are written from scratch in this repository. Please open an issue before proposing to replace them with a generated or imported model.
-- Results on real x86-64 hardware are taken as correct. If the hardware disagrees with the semantics, fix the semantics or the implementation, not the input list or the expected values.
+- Keep the proofs honest. Changes that weaken the main theorems `onAttestation_spec`, `transition_refines` and `run_refines` (narrowing the range of inputs, adding hypotheses), add an axiom, or leave a `sorry` are not accepted. The axioms printed by `scripts/Audit.lean` must stay within `propext`, `Classical.choice` and `Quot.sound`.
+- Do not move the pinned commits of verified-consensus and kraken (the `rev` in `lakefile.toml` and `lake-manifest.json`), and do not vendor a modified copy of either.
+- The x86-64 semantics and the printer are kraken's, at a pinned commit; this repository defines no semantics of its own. Please open an issue before proposing to change that.
+- Results on real x86-64 hardware are taken as correct. If the hardware disagrees with the semantics, fix the implementation, not the input list or the expected values.
 - Write code, comments and documents in English. `README.ja.md` is the Japanese copy of `README.md`; when you change one, please change the other in the same way.
 - Sign off every commit (see above).
 

@@ -4,6 +4,11 @@
 # Lake build outputs
 .lake/
 
+# Emitted assembly and what is assembled from it. The assembly is written in Lean and
+# printed by `lake exe emit <n>`, so no `.s` is ever committed.
+*.s
+*.o
+
 # OpenTofu state files and working directory (never committed)
 .terraform/
 *.tfstate
