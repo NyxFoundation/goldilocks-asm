@@ -1,4 +1,6 @@
-import ConsensusLean.Spec.Blocks.TimeGrid
+module
+
+public import ConsensusLean.Spec.Blocks.TimeGrid
 
 /-! # Reference to the target specification
 

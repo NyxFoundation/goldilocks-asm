@@ -40,6 +40,11 @@ jobs:
           grep -q '^rev = "284753d' lakefile.toml
           git -C .lake/packages/consensus-lean rev-parse HEAD | grep -q '^284753d'
 
+      - name: Check that kraken was fetched at its pinned commit
+        run: |
+          grep -q '^rev = "58b530a' lakefile.toml
+          git -C .lake/packages/Kraken rev-parse HEAD | grep -q '^58b530a'
+
       - name: Check that the sources of the x86 layer contain no sorry
         run: |
           if grep -rn sorry GoldilocksAsm GoldilocksAsm.lean; then
@@ -47,7 +52,7 @@ jobs:
             exit 1
           fi
 
-      - name: Check the axioms of the main theorem and the concrete runs in the semantics
+      - name: Check the axioms of the main theorem and the concrete runs in kraken's semantics
         run: |
           lake env lean scripts/Audit.lean > "$RUNNER_TEMP/audit.out"
           cat "$RUNNER_TEMP/audit.out"
@@ -61,8 +66,10 @@ jobs:
           test -s "$RUNNER_TEMP/slotOf.1.s"
           cmp "$RUNNER_TEMP/slotOf.1.s" "$RUNNER_TEMP/slotOf.2.s"
 
-      - name: Check that the build left verified-consensus untouched
-        run: test -z "$(git -C .lake/packages/consensus-lean status --porcelain)"
+      - name: Check that the build left verified-consensus and kraken untouched
+        run: |
+          test -z "$(git -C .lake/packages/consensus-lean status --porcelain)"
+          test -z "$(git -C .lake/packages/Kraken status --porcelain)"
 
       - name: Check the DCO checker against its own fixtures
         run: python3 scripts/check-dco.py --self-test

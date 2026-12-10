@@ -1,5 +1,5 @@
 name = "goldilocks-asm"
-version = "0.1.1"
+version = "0.1.2"
 defaultTargets = ["GoldilocksAsm"]
 
 [leanOptions]
@@ -11,6 +11,13 @@ relaxedAutoImplicit = false
 name = "consensus-lean"
 git = "https://github.com/ethlabs-org/verified-consensus"
 rev = "284753d54450a958e323a29f295dfe5e3b71acbe"
+
+# kraken, pinned at commit 58b530a: the x86-64 semantics, the proof automation and the AT&T printer. Lake fetches it
+# as a Git dependency; its contents are untouched. Only modules that build with Lean v4.35.0 are imported.
+[[require]]
+name = "Kraken"
+git = "https://github.com/AeneasVerif/kraken"
+rev = "58b530af382b0739e72531ff0a153f284b792873"
 
 [[lean_lib]]
 name = "GoldilocksAsm"
