@@ -1,0 +1,30 @@
+# The FG update of a tick for two sources of the same height, from the initial concrete state. The
+# kinds of the lines are those of hardware-test/Expected.lean; no expected value is written here, and
+# `explain` writes the case of each call. The parameters are those of calls.txt.
+n 3
+dt 2
+genesis 100
+delta 1
+k 2
+c 2
+committee 3
+optimistic 1
+deep 1
+
+# The block 101 justifies the height 1, and its chain is at the height 2. Three votes give a lock on
+# it, and at the next tick the node signs a target vote for it
+nodeBlock 4 1 2 0 101 1 100 1 0 2  0 1 100 0 0 0  1 1 100 0 0 0 payload 0
+acMessage 4 1 2 0 0 1 101
+acMessage 4 1 2 0 1 1 101
+acMessage 4 1 2 0 2 1 101
+nodeTick 6 1 2 0 1 1 900
+# Another block on genesis with the same two attestations: its chain is at the height 2 too. When the
+# lock on the block 101 has expired, three votes give one on it
+nodeBlock 16 4 2 0 102 1 100 4 1 2  0 1 100 0 0 0  1 1 100 0 0 0 payload 0
+acMessage 16 4 2 0 0 4 102
+acMessage 16 4 2 0 1 4 102
+acMessage 16 4 2 0 2 4 102
+# The record has another target at the height: the node signs a timeout, and then nothing more
+nodeTick 18 4 2 0 1 1 900
+nodeTick 19 4 2 0 1 1 900
+frame

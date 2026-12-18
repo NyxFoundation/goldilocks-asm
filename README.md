@@ -6,270 +6,66 @@
 
 English | [Japanese](README.ja.md)
 
-A verified concrete implementation of the formal specification of Goldilocks, the latest proposal for Ethereum's
-consensus algorithm: written as x86-64 assembly inside Lean, proven to refine that formal specification, and run on
-real x86-64 hardware.
+Goldilocks, the latest proposal for Ethereum's consensus algorithm, in x86-64 assembly written and verified in Lean.
+Every procedure of a validator is written, tested on real hardware and proved to refine the abstract specification.
 
-> [!WARNING]
-> **Work in progress.** One piece of Goldilocks is implemented and proven so far: the attestation branch of the store
-> (`Store.onAttestation`), with its refinement (the one-step correspondence and the inclusion of behaviours).
-> The rest (blocks, finality, fork choice) is not implemented yet, so this is not a complete implementation of
-> Goldilocks.
+<!-- panel: how -->
+<table><tr><td>
 
-## What this is
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-dark.svg"><img src="docs/readme/how-light.svg" alt="How it fits together. The abstract formal specification has a non-executable specification and an executable specification, with a refinement proof between them. The concrete formal implementation, x86-64 assembly inside Lean, has a refinement proof to the abstract formal specification. A deterministic Lean script outputs it as the concrete actual implementation, a .s, which a differential test on hardware compares with the executable specification. Two dashed outlines enclose the scopes: verified-consensus covers the non-executable specification and part of the executable specification; goldilocks-asm covers the rest of the executable specification, the refinement proof between the two specifications, the concrete formal implementation and the concrete actual implementation."></picture>
 
-[verified-consensus](https://github.com/ethlabs-org/verified-consensus) defines Goldilocks in Lean and proves its
-properties. Those definitions are mathematics: nothing in them says what a CPU does. This repository adds an x86 layer
-underneath, so that the code that actually runs is the object the proofs are about:
+</td></tr></table>
+<!-- end of panel: how -->
 
-- **A semantics, not ours.** What each x86-64 instruction does to registers, flags and memory is defined by [kraken](https://github.com/AeneasVerif/kraken), a Lean framework for verifying assembly programs. The x86 layer defines no semantics of its own.
-- **An implementation.** Goldilocks is written as x86-64 assembly inside Lean, as a value of kraken's program type that Lean can reason about.
-- **A proof.** A theorem in the form of a kraken procedure specification states that running the assembly in that semantics reaches the return address with the result the verified-consensus definition gives.
-- **An emitter.** The `.s` file is printed, by kraken's AT&T printer, from the very definition the theorem is about, so no assembly text is written separately by hand.
-- **A run on hardware.** The emitted `.s` is assembled and executed on a real x86-64 Linux server, and its results are compared with the Lean definition.
+<!-- panel: progress -->
+<table><tr><td>
 
-verified-consensus itself is not modified. The x86 layer is a separate Lake package that depends on it, and on
-kraken, at pinned commits, so its theorems and its trusted base stay as they are.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/progress-dark.svg"><img src="docs/readme/progress-light.svg" alt="Progress: 64 / 64 cells done"></picture>
 
-## What is proven so far
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-01-dark.svg"><img src="docs/readme/row-01-light.svg" alt="fg_on_attestation"></picture><a href="https://github.com/ethlabs-org/verified-consensus/blob/284753d54450a958e323a29f295dfe5e3b71acbe/ConsensusLean/Instances/Goldilocks/Spec/FG/Store/Handlers.lean#L24"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_attestation, executable specification: done" title="fg_on_attestation, executable specification: onAttestation"></picture></a><a href="GoldilocksAsm/OnAttestation/Program.lean#L31"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_attestation, concrete implementation: done" title="fg_on_attestation, concrete implementation: onAttestationProg"></picture></a><a href="hardware-test/inputs/store.txt#L68"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_attestation, differential test on real hardware: done" title="fg_on_attestation, differential test on real hardware: att"></picture></a><a href="GoldilocksAsm/OnAttestation/Correctness.lean#L68"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_attestation, total correctness: done" title="fg_on_attestation, total correctness: onAttestation_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-02-dark.svg"><img src="docs/readme/row-02-light.svg" alt="fg_on_block"></picture><a href="GoldilocksAsm/OnBlock/ExecutableSpec.lean#L718"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_block, executable specification: done" title="fg_on_block, executable specification: onBlockExecutable_spec"></picture></a><a href="GoldilocksAsm/OnBlock/Program.lean#L131"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_block, concrete implementation: done" title="fg_on_block, concrete implementation: onBlockProg"></picture></a><a href="hardware-test/inputs/store.txt#L82"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_block, differential test on real hardware: done" title="fg_on_block, differential test on real hardware: block"></picture></a><a href="GoldilocksAsm/OnBlock/Correctness.lean#L164"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_on_block, total correctness: done" title="fg_on_block, total correctness: onBlock_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-03-dark.svg"><img src="docs/readme/row-03-light.svg" alt="fg_attest"></picture><a href="https://github.com/ethlabs-org/verified-consensus/blob/284753d54450a958e323a29f295dfe5e3b71acbe/ConsensusLean/Instances/Goldilocks/Spec/FG/Store/Duties.lean#L21"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_attest, executable specification: done" title="fg_attest, executable specification: attest"></picture></a><a href="GoldilocksAsm/Attest/Program.lean#L86"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_attest, concrete implementation: done" title="fg_attest, concrete implementation: attestProg"></picture></a><a href="hardware-test/inputs/store.txt#L137"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_attest, differential test on real hardware: done" title="fg_attest, differential test on real hardware: attest"></picture></a><a href="GoldilocksAsm/Attest/Correctness.lean#L181"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_attest, total correctness: done" title="fg_attest, total correctness: attest_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-04-dark.svg"><img src="docs/readme/row-04-light.svg" alt="ac_on_tick"></picture><a href="GoldilocksAsm/AcOnTick/ExecutableSpec.lean#L648"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_tick, executable specification: done" title="ac_on_tick, executable specification: acOnTickExecutable_spec"></picture></a><a href="GoldilocksAsm/AcOnTick/Program.lean#L70"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_tick, concrete implementation: done" title="ac_on_tick, concrete implementation: acOnTickProg"></picture></a><a href="hardware-test/inputs/calls.txt#L25"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_tick, differential test on real hardware: done" title="ac_on_tick, differential test on real hardware: acTick"></picture></a><a href="GoldilocksAsm/AcOnTick/Correctness.lean#L262"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_tick, total correctness: done" title="ac_on_tick, total correctness: acOnTick_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-05-dark.svg"><img src="docs/readme/row-05-light.svg" alt="ac_proposal"></picture><a href="GoldilocksAsm/AcProposal/ExecutableSpec.lean#L202"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_proposal, executable specification: done" title="ac_proposal, executable specification: acProposalExecutable_spec"></picture></a><a href="GoldilocksAsm/AcProposal/Program.lean#L151"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_proposal, concrete implementation: done" title="ac_proposal, concrete implementation: acProposalProg"></picture></a><a href="hardware-test/inputs/calls.txt#L22"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_proposal, differential test on real hardware: done" title="ac_proposal, differential test on real hardware: acProposal"></picture></a><a href="GoldilocksAsm/AcProposal/Correctness.lean#L238"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_proposal, total correctness: done" title="ac_proposal, total correctness: acProposal_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-06-dark.svg"><img src="docs/readme/row-06-light.svg" alt="ac_to_fg"></picture><a href="GoldilocksAsm/AcToFG/ExecutableSpec.lean#L235"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_to_fg, executable specification: done" title="ac_to_fg, executable specification: acToFGExecutable_spec"></picture></a><a href="GoldilocksAsm/AcToFG/Program.lean#L72"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_to_fg, concrete implementation: done" title="ac_to_fg, concrete implementation: acToFGProg"></picture></a><a href="hardware-test/inputs/calls.txt#L23"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_to_fg, differential test on real hardware: done" title="ac_to_fg, differential test on real hardware: acToFG"></picture></a><a href="GoldilocksAsm/AcToFG/Correctness.lean#L193"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_to_fg, total correctness: done" title="ac_to_fg, total correctness: acToFG_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-07-dark.svg"><img src="docs/readme/row-07-light.svg" alt="ac_on_message"></picture><a href="GoldilocksAsm/AcOnMessage/ExecutableSpec.lean#L142"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_message, executable specification: done" title="ac_on_message, executable specification: acOnMessageExecutable_spec"></picture></a><a href="GoldilocksAsm/AcOnMessage/Program.lean#L63"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_message, concrete implementation: done" title="ac_on_message, concrete implementation: acOnMessageProg"></picture></a><a href="hardware-test/inputs/calls.txt#L31"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_message, differential test on real hardware: done" title="ac_on_message, differential test on real hardware: acMessage"></picture></a><a href="GoldilocksAsm/AcOnMessage/Correctness.lean#L266"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_message, total correctness: done" title="ac_on_message, total correctness: acOnMessage_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-08-dark.svg"><img src="docs/readme/row-08-light.svg" alt="ac_on_block"></picture><a href="GoldilocksAsm/AcOnBlock/ExecutableSpec.lean#L240"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_block, executable specification: done" title="ac_on_block, executable specification: acOnBlockExecutable_spec"></picture></a><a href="GoldilocksAsm/AcOnBlock/Program.lean#L53"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_block, concrete implementation: done" title="ac_on_block, concrete implementation: acOnBlockProg"></picture></a><a href="hardware-test/inputs/calls.txt#L26"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_block, differential test on real hardware: done" title="ac_on_block, differential test on real hardware: acBlock"></picture></a><a href="GoldilocksAsm/AcOnBlock/Correctness.lean#L247"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_on_block, total correctness: done" title="ac_on_block, total correctness: acOnBlock_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-09-dark.svg"><img src="docs/readme/row-09-light.svg" alt="ac_restart"></picture><a href="GoldilocksAsm/AcRestart/ExecutableSpec.lean#L70"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_restart, executable specification: done" title="ac_restart, executable specification: acRestartExecutable_spec"></picture></a><a href="GoldilocksAsm/AcRestart/Program.lean#L43"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_restart, concrete implementation: done" title="ac_restart, concrete implementation: acRestartProg"></picture></a><a href="hardware-test/inputs/store.txt#L54"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_restart, differential test on real hardware: done" title="ac_restart, differential test on real hardware: restart"></picture></a><a href="GoldilocksAsm/AcRestart/Correctness.lean#L114"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="ac_restart, total correctness: done" title="ac_restart, total correctness: acRestart_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-10-dark.svg"><img src="docs/readme/row-10-light.svg" alt="fg_to_ac"></picture><a href="GoldilocksAsm/ToFrame/ExecutableSpec.lean#L100"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_to_ac, executable specification: done" title="fg_to_ac, executable specification: toFrameExecutable_spec"></picture></a><a href="GoldilocksAsm/ToFrame/Program.lean#L49"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_to_ac, concrete implementation: done" title="fg_to_ac, concrete implementation: toFrameProg"></picture></a><a href="hardware-test/inputs/store.txt#L49"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_to_ac, differential test on real hardware: done" title="fg_to_ac, differential test on real hardware: frame"></picture></a><a href="GoldilocksAsm/ToFrame/Correctness.lean#L90"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="fg_to_ac, total correctness: done" title="fg_to_ac, total correctness: toFrame_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-11-dark.svg"><img src="docs/readme/row-11-light.svg" alt="block of a proposal"></picture><a href="GoldilocksAsm/MkBlock/ExecutableSpec.lean#L227"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="block of a proposal, executable specification: done" title="block of a proposal, executable specification: mkBlockExecutable_spec"></picture></a><a href="GoldilocksAsm/MkBlock/Program.lean#L251"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="block of a proposal, concrete implementation: done" title="block of a proposal, concrete implementation: mkBlockProg"></picture></a><a href="hardware-test/inputs/calls.txt#L34"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="block of a proposal, differential test on real hardware: done" title="block of a proposal, differential test on real hardware: mkBlock"></picture></a><a href="GoldilocksAsm/MkBlock/Correctness.lean#L210"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="block of a proposal, total correctness: done" title="block of a proposal, total correctness: mkBlock_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-12-dark.svg"><img src="docs/readme/row-12-light.svg" alt="on_attestation"></picture><a href="https://github.com/ethlabs-org/verified-consensus/blob/284753d54450a958e323a29f295dfe5e3b71acbe/ConsensusLean/Instances/Goldilocks/Spec/Node/Handlers.lean#L47"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_attestation, executable specification: done" title="on_attestation, executable specification: onAttestation"></picture></a><a href="GoldilocksAsm/NodeOnAttestation/Program.lean#L30"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_attestation, concrete implementation: done" title="on_attestation, concrete implementation: nodeOnAttestationProg"></picture></a><a href="hardware-test/inputs/store.txt#L117"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_attestation, differential test on real hardware: done" title="on_attestation, differential test on real hardware: nodeAtt"></picture></a><a href="GoldilocksAsm/NodeOnAttestation/Correctness.lean#L57"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_attestation, total correctness: done" title="on_attestation, total correctness: nodeOnAttestation_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-13-dark.svg"><img src="docs/readme/row-13-light.svg" alt="on_block"></picture><a href="GoldilocksAsm/NodeOnBlock/ExecutableSpec.lean#L385"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_block, executable specification: done" title="on_block, executable specification: nodeOnBlockExecutable_spec"></picture></a><a href="GoldilocksAsm/NodeOnBlock/Program.lean#L153"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_block, concrete implementation: done" title="on_block, concrete implementation: nodeOnBlockProg"></picture></a><a href="hardware-test/inputs/calls.txt#L35"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_block, differential test on real hardware: done" title="on_block, differential test on real hardware: nodeBlock"></picture></a><a href="GoldilocksAsm/NodeOnBlock/Correctness.lean#L427"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_block, total correctness: done" title="on_block, total correctness: nodeOnBlock_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-14-dark.svg"><img src="docs/readme/row-14-light.svg" alt="on_ac_message"></picture><a href="GoldilocksAsm/NodeOnMessage/ExecutableSpec.lean#L44"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_ac_message, executable specification: done" title="on_ac_message, executable specification: nodeOnMessageExecutable_spec"></picture></a><a href="GoldilocksAsm/NodeOnMessage/Program.lean#L24"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_ac_message, concrete implementation: done" title="on_ac_message, concrete implementation: nodeOnMessageProg"></picture></a><a href="hardware-test/inputs/calls.txt#L33"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_ac_message, differential test on real hardware: done" title="on_ac_message, differential test on real hardware: nodeMessage"></picture></a><a href="GoldilocksAsm/NodeOnMessage/Correctness.lean#L77"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_ac_message, total correctness: done" title="on_ac_message, total correctness: nodeOnMessage_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-15-dark.svg"><img src="docs/readme/row-15-light.svg" alt="restart"></picture><a href="GoldilocksAsm/NodeRestart/ExecutableSpec.lean#L36"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="restart, executable specification: done" title="restart, executable specification: nodeRestartExecutable_spec"></picture></a><a href="GoldilocksAsm/NodeRestart/Program.lean#L30"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="restart, concrete implementation: done" title="restart, concrete implementation: nodeRestartProg"></picture></a><a href="hardware-test/inputs/store.txt#L60"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="restart, differential test on real hardware: done" title="restart, differential test on real hardware: nodeRestart"></picture></a><a href="GoldilocksAsm/NodeRestart/Correctness.lean#L55"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="restart, total correctness: done" title="restart, total correctness: nodeRestart_spec"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/row-16-dark.svg"><img src="docs/readme/row-16-light.svg" alt="on_tick"></picture><a href="GoldilocksAsm/NodeOnTick/ExecutableSpec.lean#L602"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_tick, executable specification: done" title="on_tick, executable specification: nodeOnTickExecutable_spec"></picture></a><a href="GoldilocksAsm/NodeOnTick/Program.lean#L200"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_tick, concrete implementation: done" title="on_tick, concrete implementation: nodeOnTickProg"></picture></a><a href="hardware-test/inputs/calls.txt#L36"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_tick, differential test on real hardware: done" title="on_tick, differential test on real hardware: nodeTick"></picture></a><a href="GoldilocksAsm/NodeOnTick/Correctness.lean#L243"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="on_tick, total correctness: done" title="on_tick, total correctness: nodeOnTick_spec"></picture></a><br>
 
-One piece: the attestation branch of the store, `Store.onAttestation`, which adds an attestation to the pool of the
-store unless it is already there. Three things are proven about its implementation, in the next three sections: the
-specification of the procedure, the one-step correspondence, and the inclusion of behaviours. Together they say that
-the implementation refines the formal specification.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/refinement-dark.svg"><img src="docs/readme/refinement-light.svg" alt="Refinement: 8 / 8 cells done"></picture>
 
-Each proof has no `sorry` and depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stage-fg-dark.svg"><img src="docs/readme/stage-fg-light.svg" alt="FG store"></picture><a href="GoldilocksAsm/Refinement/Store.lean#L154"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="FG store, forward simulation: done" title="FG store, forward simulation: transition_refines"></picture></a><a href="GoldilocksAsm/Refinement/Store.lean#L286"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="FG store, trace inclusion: done" title="FG store, trace inclusion: run_refines"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stage-record-dark.svg"><img src="docs/readme/stage-record-light.svg" alt="FG store and record"></picture><a href="GoldilocksAsm/Refinement/StoreRecord.lean#L135"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="FG store and record, forward simulation: done" title="FG store and record, forward simulation: fgTransition_refines"></picture></a><a href="GoldilocksAsm/Refinement/StoreRecord.lean#L315"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="FG store and record, trace inclusion: done" title="FG store and record, trace inclusion: fgRun_refines"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stage-ac-dark.svg"><img src="docs/readme/stage-ac-light.svg" alt="AC"></picture><a href="GoldilocksAsm/Refinement/Ac.lean#L330"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="AC, forward simulation: done" title="AC, forward simulation: acTransition_refines"></picture></a><a href="GoldilocksAsm/Refinement/Ac.lean#L704"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="AC, trace inclusion: done" title="AC, trace inclusion: acRun_refines"></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stage-node-dark.svg"><img src="docs/readme/stage-node-light.svg" alt="whole node"></picture><a href="GoldilocksAsm/Refinement/Node.lean#L395"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="whole node, forward simulation: done" title="whole node, forward simulation: nodeTransition_refines"></picture></a><a href="GoldilocksAsm/Refinement/Node.lean#L744"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cell-done-dark.svg"><img src="docs/readme/cell-done-light.svg" alt="whole node, trace inclusion: done" title="whole node, trace inclusion: nodeRun_refines"></picture></a><br>
 
-What the proofs do not cover: kraken's semantics itself (it is written by hand and trusted), the encoding of
-instructions into machine code (kraken reasons about assembly before it is assembled and linked), the printer from
-instructions to text, and exceptions, interrupts and privilege. The run on hardware is there to test exactly that gap.
+</td></tr></table>
+<!-- end of panel: progress -->
 
-## The attestation branch
+**Tested on real hardware:** 20 input lists, 2,394 calls, all equal to the executable specification ([hardware-test/](hardware-test/)).
 
-The implementation is the program `onAttestationProg n` (`GoldilocksAsm/Code.lean`), for `n` validators. It works on
-a *region*: a block of memory owned by the caller that holds a count followed by 16 items of six 64-bit words (`val`,
-`h`, `T`, the flags, and the two values of the finality pair). It is called under the System V AMD64 convention with
-the pointer to the region and six words, and returns 1 (accepted) or 0 (rejected) in `rax`.
+**Trusted, not proved:**
 
-The program, as emitted for `n` = 4 (`n` appears only in the instruction `movq $4, %rax`):
+- The semantics of x86-64 in [kraken](https://github.com/AeneasVerif/kraken)
+- The encoding of the assembly into machine code
+- The three axioms of Lean `propext`, `Classical.choice` and `Quot.sound`
 
-```asm
-onAttestation:
-movq 8(%rsp), %r10
-andq $3, %r8
-xorq %r11, %r11
-testq $2, %r8
-cmove %r11, %r9
-cmove %r11, %r10
-movq $4, %rax
-cmpq %rax, %rsi
-jae .Lreject
-movq (%rdi), %r11
-lea 8(%rdi), %rax
-testq %r11, %r11
-je .Labsent
-.Lscan:
-cmpq %rsi, (%rax)
-jne .Lnext
-cmpq %rdx, 8(%rax)
-jne .Lnext
-cmpq %rcx, 16(%rax)
-jne .Lnext
-cmpq %r8, 24(%rax)
-jne .Lnext
-cmpq %r9, 32(%rax)
-jne .Lnext
-cmpq %r10, 40(%rax)
-jne .Lnext
-movq $1, %rax
-ret
-.Lnext:
-addq $48, %rax
-decq %r11
-jne .Lscan
-.Labsent:
-movq (%rdi), %r11
-cmpq $16, %r11
-je .Lreject
-movq %rsi, (%rax)
-movq %rdx, 8(%rax)
-movq %rcx, 16(%rax)
-movq %r8, 24(%rax)
-movq %r9, 32(%rax)
-movq %r10, 40(%rax)
-incq %r11
-movq %r11, (%rdi)
-movq $1, %rax
-ret
-.Lreject:
-xorq %rax, %rax
-ret
-```
-
-The six words are first brought to the form in which items are stored: only the two flag bits are kept, and an absent
-finality pair becomes two zeros, so that two attestations are equal exactly when their six words are. Then `val` is
-compared with `n`, the items are scanned for an equal one, and an attestation that is not there is appended unless
-the region is full.
-
-The theorem, `GoldilocksAsm.onAttestation_spec` (`GoldilocksAsm/OnAttestation.lean`):
-
-```lean
-theorem onAttestation_spec (P : Params) (hn : P.n < 2 ^ 64) {ACP : Type} (acp₀ : ACP)
-    [WellFormedLayout (onAttestationProg P.n)]
-    (B : Region) (w : Item) (p : BitVec 64) (ra : Int64) (R : Mem 64 → Prop) :
-    (onAttestationProg P.n).toExecutable.ProcSpec
-      (@Labels.label! (onAttestationProg P.n).toExecutable.labels "onAttestation") ra
-      (fun s =>
-        SysV.Call 0 (StackArg w.f2 s.regs.rsp.toBitVec ⋆ (Eq (B.bytes.At p) ⋆ R)) ra s ∧
-        Args p w s ∧ Inv P.n B.bytes)
-      (fun s s' => ∃ B' : Region,
-        SysV.Ret 0 (StackArg w.f2 s.regs.rsp.toBitVec ⋆ (Eq (B'.bytes.At p) ⋆ R)) ra s s' ∧
-        Inv P.n B'.bytes ∧
-        ((s'.regs.rax.toBitVec = 0#64 ∧ B' = B) ∨
-         (s'.regs.rax.toBitVec = 1#64 ∧ ∃ a, decode? P.n w = some a ∧
-            atts P.n B'.bytes = (Store.onAttestation (absStore (P := P) acp₀ B.bytes) a).atts)) ∧
-        (s'.regs.rax.toBitVec = 0#64 ↔
-          (P.n ≤ w.val.toNat ∨
-           (count B.bytes = capacity ∧ ∀ a, decode? P.n w = some a → a ∉ atts P.n B.bytes))))
-```
-
-In words: for every region contents `B` that satisfy the invariant of the concrete side (`Inv`: the count is at most
-the capacity, and every item has `val` below `n` and is in the form in which items are stored) and every six words
-`w`, the code entered at the label `onAttestation` reaches the return address `ra`. There it has either rejected
-(`rax` is 0) and left the region as it was, or accepted (`rax` is 1), and then the list the region decodes to
-(`atts`) is the `atts` of `Store.onAttestation` applied to the store whose `atts` is the list the region decoded to
-before (`absStore`) and to the attestation `w` decodes to (`decode?`). It rejects exactly when `val ≥ n`, or the
-region is full and the attestation is not in it. The invariant is kept, and the callee-saved registers, the stack
-and the memory outside the region are unchanged. The only hypotheses are the calling convention, the ownership of
-the region, the invariant, that `n` fits in 64 bits, and `WellFormedLayout`.
-
-`ProcSpec` is kraken's procedure specification: a condition on the machine state before execution and a condition
-relating the states before and after it, over the execution `step1` of kraken's semantics. The proof has no `sorry`
-and depends only on the three axioms above.
-
-## The one-step correspondence
-
-The refinement relates two systems. The abstract side is the store of the formal specification, moved by
-`Store.onAttestation`. The concrete side is a region, moved by a call of the procedure. The definitions and the
-theorem (`GoldilocksAsm/Refinement.lean`; `absStore` is in `GoldilocksAsm/Region.lean`):
-
-```lean
-def Moves (e : Executable) (x y : MachineState) : Prop :=
-  ∀ post : MachineState → Prop, step1 e x post → post y
-
-def Reaches (e : Executable) : Nat → MachineState → MachineState → Prop
-  | 0, x, y => x = y
-  | k + 1, x, y => ∃ m, Moves e x m ∧ Reaches e k m y
-
-def Transition (n : Nat) [Layout (onAttestationProg n)]
-    (B : Region) (w : Item) (B' : Region) (r : BitVec 64) : Prop :=
-  ∃ (p : BitVec 64) (ra : Int64) (R : Mem 64 → Prop) (t s' : MachineData) (k : Nat),
-    ¬ Kraken.Program.ContainsAddr (onAttestationProg n) ra ∧
-    SysV.Call 0 (StackArg w.f2 t.regs.rsp.toBitVec ⋆ (Eq (B.bytes.At p) ⋆ R)) ra t ∧ Args p w t ∧
-    Reaches (onAttestationProg n).toExecutable k
-      ⟨t, @Labels.label! (onAttestationProg n).toExecutable.labels "onAttestation"⟩ ⟨s', ra⟩ ∧
-    s'.dmem.loadBytes p regionBytes = some B'.bytes ∧ s'.regs.rax.toBitVec = r
-
-def absStore {P : Params} {ACP : Type} (acp₀ : ACP) (B : List UInt8) : Store P ACP :=
-  { Store.init acp₀ with atts := atts P.n B }
-
-theorem transition_refines (P : Params) (hn : P.n < 2 ^ 64) {ACP : Type} (acp₀ : ACP)
-    [WellFormedLayout (onAttestationProg P.n)] (B B' : Region) (w : Item) (r : BitVec 64)
-    (hI : Inv P.n B.bytes) (h : Transition P.n B w B' r) :
-    Inv P.n B'.bytes ∧
-    ((r = 1#64 ∧ ∃ a, decode? P.n w = some a ∧
-        absStore (P := P) acp₀ B'.bytes = Store.onAttestation (absStore acp₀ B.bytes) a) ∨
-     (r = 0#64 ∧ absStore (P := P) acp₀ B'.bytes = absStore acp₀ B.bytes))
-```
-
-`Transition n B w B' r` is the transition relation of the concrete side: a call of the procedure on a region with
-contents `B` and the six words `w` can return with the region holding `B'` and the value `r`. It is defined from the
-execution `step1` of kraken's semantics alone. `Moves` reads `step1` as a relation between machine states, `Reaches`
-is `k` such steps, and a transition is a run from a state that satisfies the calling convention at the label
-`onAttestation` to a state at the return address, where the region and `rax` are read. The return address is outside
-the code of the procedure, as the caller's code is. `absStore` is the abstraction function: it maps the contents of a
-region to the initial store with the list the region decodes to as its `atts`.
-
-The theorem `GoldilocksAsm.transition_refines` says: every transition from a region that satisfies the invariant of
-the concrete side keeps the invariant, and either it is accepted (`r` is 1) and the store the region stands for
-afterwards is `Store.onAttestation` applied to the store it stood for before, or it is rejected (`r` is 0) and the
-region stands for the same store as before. Its hypotheses are among those of `onAttestation_spec`: the invariant,
-that `n` fits in 64 bits, and `WellFormedLayout`. It follows from `onAttestation_spec`; the proof has no `sorry` and
-depends only on the same three axioms.
-
-## The inclusion of behaviours
-
-The one-step correspondence extends to every finite sequence of calls that starts from a region with no items
-(`GoldilocksAsm/Refinement.lean`):
-
-```lean
-def Run (n : Nat) [Layout (onAttestationProg n)] (B : Region) :
-    List (Item × BitVec 64) → Region → Prop
-  | [], B' => B = B'
-  | (w, r) :: l, B' => ∃ M, Transition n B w M r ∧ Run n M l B'
-
-def accepted (n : Nat) (l : List (Item × BitVec 64)) : List (FG.Att n) :=
-  l.filterMap fun c => if c.2 = 1#64 then decode? n c.1 else none
-
-theorem run_refines (P : Params) (hn : P.n < 2 ^ 64) {ACP : Type} (acp₀ : ACP)
-    [WellFormedLayout (onAttestationProg P.n)] (B₀ B : Region) (l : List (Item × BitVec 64))
-    (h0 : count B₀.bytes = 0) (h : Run P.n B₀ l B) :
-    Store.Reachable acp₀ (absStore (P := P) acp₀ B.bytes) ∧
-    absStore (P := P) acp₀ B.bytes = (Store.init acp₀).addAtts (accepted P.n l)
-```
-
-`Run n B l B'` is a finite sequence of transitions of the concrete side: the calls `l`, each given by its six words
-and the value it returned, lead in order from a region with contents `B` to one with contents `B'`. `accepted n l` is
-the list of the accepted inputs of `l`, decoded: the attestations that the words of the calls that returned 1 stand
-for.
-
-The theorem `GoldilocksAsm.run_refines` says: whatever the sequence, the store the last region stands for is one the
-formal specification allows. It is reachable by the steps of the formal specification from the initial store
-(`Store.Reachable acp₀`, of verified-consensus), and it is `Store.addAtts` applied to the initial store and the
-accepted inputs. Its hypotheses are among those of `onAttestation_spec`: that `n` fits in 64 bits, and
-`WellFormedLayout`; a region with no items satisfies the invariant. It follows from `transition_refines` by induction
-on the sequence; the proof has no `sorry` and depends only on the same three axioms.
-
-## Reproducing it
-
-The package directory is the root of the repository (where `lakefile.toml` is). Lean is v4.35.0, the same as
-verified-consensus.
+**Try it:**
 
 ```sh
-lake exe cache get
-lake build
-! grep -rn sorry GoldilocksAsm GoldilocksAsm.lean
-lake env lean scripts/Audit.lean
-lake exe emit 4 > onAttestation.s
+lake exe cache get                  # the prebuilt mathlib
+lake build                          # checks every proof
+lake env lean scripts/Audit.lean    # prints the axioms of the theorems
+lake exe emit onAttestation 4       # prints the .s of a procedure, here for 4 validators
 ```
 
-`scripts/Audit.lean` prints the axioms of `onAttestation_spec`, `transition_refines` and `run_refines`, and runs the
-program in kraken's semantics on concrete inputs.
-`lake exe emit <n>` writes the `.s` of the procedure for `n` validators (AT&T syntax, for GNU as on x86-64 Linux) to
-standard output, the same text every time. This procedure is the only one `emit` writes.
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The emitted `.s` has also been assembled and run on a real x86-64 Linux server: a sequence of calls on a region that
-starts with no items, covering duplicates, different words that decode to the same attestation, `val ≥ n`, more
-attestations than the capacity, attestations already in a full region, attestations with and without a finality
-pair, and the 64-bit maximum. Every return value, and the list the final region decodes to, matched the evaluation of
-the same sequence by `Store.onAttestation` and `Store.addAtts` in Lean. The scripts for that run are tied to one
-hosting provider and are not part of this repository. When hardware and semantics disagree, the hardware is taken as
-correct.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `lakefile.toml`, `GoldilocksAsm/` | The x86 layer: the Lake package `goldilocks-asm` and its library. `Code.lean` (the assembly), `Words.lean` (memory as 64-bit words), `Region.lean` (regions, decoding, the invariant, the abstraction function), `OnAttestationExec.lean` (the execution of the attestation procedure in kraken's semantics), `OnAttestation.lean` (its theorem), `Refinement.lean` (the concrete transition relation, the one-step correspondence and the inclusion of behaviours) |
-| `EmitMain.lean`, `scripts/` | The executable `emit` (kraken's printer plus the lines that make a `.s`), and the audit outside the library (`Audit.lean`) |
-| `lake-manifest.json` | The pinned dependencies. verified-consensus (the formal specification) is a Git dependency fixed at commit `284753d`, and kraken (the x86-64 semantics and the printer) one fixed at commit `58b530a`; Lake fetches them on the first build, and they are never modified |
-
-## Contributing
-
-Pull requests are welcome. They are not merged on GitHub: an accepted pull request is incorporated into the private
-canonical repository and closed when the next release is published. Every commit needs a DCO sign-off
-(`Signed-off-by:`). See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-[MIT License](LICENSE). Copyright (c) 2026 Nyx Foundation.
+Released under the [MIT License](LICENSE).

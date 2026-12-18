@@ -20,7 +20,7 @@ jobs:
   build:
     name: Build, proofs, axioms, and emitted assembly
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +31,23 @@ jobs:
 
       - name: Fetch the prebuilt mathlib cache
         run: lake exe cache get
+
+      # Lake runs one Lean process per core, and the largest proofs need more memory than
+      # the runner has; without swap the runner is killed partway through the build. The
+      # runner's disk has too little room left for the swap file next to the toolchain and
+      # the mathlib cache, so preinstalled SDKs the build does not use are removed first.
+      - name: Free disk space and add swap for the build of the proofs
+        run: |
+          free -h
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+          sudo fallocate -l 10G /swapfile-lean
+          sudo chmod 600 /swapfile-lean
+          sudo mkswap /swapfile-lean
+          sudo swapon /swapfile-lean
+          free -h
+          df -h /
 
       - name: Build the x86 layer and check its proofs
         run: lake build
@@ -59,14 +76,108 @@ jobs:
           grep -Fxq "'GoldilocksAsm.onAttestation_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
           grep -Fxq "'GoldilocksAsm.transition_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
           grep -Fxq "'GoldilocksAsm.run_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/audit.out")" = 3
+          grep -Fxq "'GoldilocksAsm.onBlockExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.onBlock_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.toFrameExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acRestartExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeRestartExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acToFGExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acProposalExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.mkBlockExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnBlockExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnMessageExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnTickExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnMessageExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnBlockExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnTickExecutable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnAttestation_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acRestart_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeRestart_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.toFrame_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.attest_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.fgTransition_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.fgRun_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acToFG_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acProposal_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.mkBlock_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnBlock_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnMessage_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnMessage_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acOnTick_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnBlock_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeOnTick_spec' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acTransition_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.acRun_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeTransition_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          grep -Fxq "'GoldilocksAsm.nodeRun_refines' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.out"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/audit.out")" = 37
 
       - name: Emit the assembly twice and check that both outputs are identical
         run: |
-          lake exe emit 4 > "$RUNNER_TEMP/onAttestation.1.s"
-          lake exe emit 4 > "$RUNNER_TEMP/onAttestation.2.s"
+          lake exe emit onAttestation 4 > "$RUNNER_TEMP/onAttestation.1.s"
+          lake exe emit onAttestation 4 > "$RUNNER_TEMP/onAttestation.2.s"
           test -s "$RUNNER_TEMP/onAttestation.1.s"
           cmp "$RUNNER_TEMP/onAttestation.1.s" "$RUNNER_TEMP/onAttestation.2.s"
+          lake exe emit onBlock 4 2 > "$RUNNER_TEMP/onBlock.1.s"
+          lake exe emit onBlock 4 2 > "$RUNNER_TEMP/onBlock.2.s"
+          test -s "$RUNNER_TEMP/onBlock.1.s"
+          cmp "$RUNNER_TEMP/onBlock.1.s" "$RUNNER_TEMP/onBlock.2.s"
+          lake exe emit toFrame > "$RUNNER_TEMP/toFrame.1.s"
+          lake exe emit toFrame > "$RUNNER_TEMP/toFrame.2.s"
+          test -s "$RUNNER_TEMP/toFrame.1.s"
+          cmp "$RUNNER_TEMP/toFrame.1.s" "$RUNNER_TEMP/toFrame.2.s"
+          lake exe emit nodeOnAttestation 4 > "$RUNNER_TEMP/nodeOnAttestation.1.s"
+          lake exe emit nodeOnAttestation 4 > "$RUNNER_TEMP/nodeOnAttestation.2.s"
+          test -s "$RUNNER_TEMP/nodeOnAttestation.1.s"
+          cmp "$RUNNER_TEMP/nodeOnAttestation.1.s" "$RUNNER_TEMP/nodeOnAttestation.2.s"
+          lake exe emit attest 4 > "$RUNNER_TEMP/attest.1.s"
+          lake exe emit attest 4 > "$RUNNER_TEMP/attest.2.s"
+          test -s "$RUNNER_TEMP/attest.1.s"
+          cmp "$RUNNER_TEMP/attest.1.s" "$RUNNER_TEMP/attest.2.s"
+          lake exe emit acRestart 1 2 100 > "$RUNNER_TEMP/acRestart.1.s"
+          lake exe emit acRestart 1 2 100 > "$RUNNER_TEMP/acRestart.2.s"
+          test -s "$RUNNER_TEMP/acRestart.1.s"
+          cmp "$RUNNER_TEMP/acRestart.1.s" "$RUNNER_TEMP/acRestart.2.s"
+          lake exe emit nodeRestart 1 2 100 > "$RUNNER_TEMP/nodeRestart.1.s"
+          lake exe emit nodeRestart 1 2 100 > "$RUNNER_TEMP/nodeRestart.2.s"
+          test -s "$RUNNER_TEMP/nodeRestart.1.s"
+          cmp "$RUNNER_TEMP/nodeRestart.1.s" "$RUNNER_TEMP/nodeRestart.2.s"
+          lake exe emit acOnTick 1 2 2 4 100 4 1 > "$RUNNER_TEMP/acOnTick.1.s"
+          lake exe emit acOnTick 1 2 2 4 100 4 1 > "$RUNNER_TEMP/acOnTick.2.s"
+          test -s "$RUNNER_TEMP/acOnTick.1.s"
+          cmp "$RUNNER_TEMP/acOnTick.1.s" "$RUNNER_TEMP/acOnTick.2.s"
+          lake exe emit acProposal 1 2 4 4 > "$RUNNER_TEMP/acProposal.1.s"
+          lake exe emit acProposal 1 2 4 4 > "$RUNNER_TEMP/acProposal.2.s"
+          test -s "$RUNNER_TEMP/acProposal.1.s"
+          cmp "$RUNNER_TEMP/acProposal.1.s" "$RUNNER_TEMP/acProposal.2.s"
+          lake exe emit acToFG 1 2 100 off > "$RUNNER_TEMP/acToFG.1.s"
+          lake exe emit acToFG 1 2 100 off > "$RUNNER_TEMP/acToFG.2.s"
+          test -s "$RUNNER_TEMP/acToFG.1.s"
+          cmp "$RUNNER_TEMP/acToFG.1.s" "$RUNNER_TEMP/acToFG.2.s"
+          lake exe emit acOnMessage 1 2 2 4 4 1 > "$RUNNER_TEMP/acOnMessage.1.s"
+          lake exe emit acOnMessage 1 2 2 4 4 1 > "$RUNNER_TEMP/acOnMessage.2.s"
+          test -s "$RUNNER_TEMP/acOnMessage.1.s"
+          cmp "$RUNNER_TEMP/acOnMessage.1.s" "$RUNNER_TEMP/acOnMessage.2.s"
+          lake exe emit acOnBlock 1 2 2 4 4 1 > "$RUNNER_TEMP/acOnBlock.1.s"
+          lake exe emit acOnBlock 1 2 2 4 4 1 > "$RUNNER_TEMP/acOnBlock.2.s"
+          test -s "$RUNNER_TEMP/acOnBlock.1.s"
+          cmp "$RUNNER_TEMP/acOnBlock.1.s" "$RUNNER_TEMP/acOnBlock.2.s"
+          lake exe emit mkBlock 1 2 4 > "$RUNNER_TEMP/mkBlock.1.s"
+          lake exe emit mkBlock 1 2 4 > "$RUNNER_TEMP/mkBlock.2.s"
+          test -s "$RUNNER_TEMP/mkBlock.1.s"
+          cmp "$RUNNER_TEMP/mkBlock.1.s" "$RUNNER_TEMP/mkBlock.2.s"
+          lake exe emit nodeOnBlock 1 2 2 4 2 4 1 > "$RUNNER_TEMP/nodeOnBlock.1.s"
+          lake exe emit nodeOnBlock 1 2 2 4 2 4 1 > "$RUNNER_TEMP/nodeOnBlock.2.s"
+          test -s "$RUNNER_TEMP/nodeOnBlock.1.s"
+          cmp "$RUNNER_TEMP/nodeOnBlock.1.s" "$RUNNER_TEMP/nodeOnBlock.2.s"
+          lake exe emit nodeOnMessage 1 2 2 4 4 1 > "$RUNNER_TEMP/nodeOnMessage.1.s"
+          lake exe emit nodeOnMessage 1 2 2 4 4 1 > "$RUNNER_TEMP/nodeOnMessage.2.s"
+          test -s "$RUNNER_TEMP/nodeOnMessage.1.s"
+          cmp "$RUNNER_TEMP/nodeOnMessage.1.s" "$RUNNER_TEMP/nodeOnMessage.2.s"
+          lake exe emit nodeOnTick 1 2 2 4 2 100 4 1 off > "$RUNNER_TEMP/nodeOnTick.1.s"
+          lake exe emit nodeOnTick 1 2 2 4 2 100 4 1 off > "$RUNNER_TEMP/nodeOnTick.2.s"
+          test -s "$RUNNER_TEMP/nodeOnTick.1.s"
+          cmp "$RUNNER_TEMP/nodeOnTick.1.s" "$RUNNER_TEMP/nodeOnTick.2.s"
 
       - name: Check that the build left verified-consensus and kraken untouched
         run: |

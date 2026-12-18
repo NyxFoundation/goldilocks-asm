@@ -1,0 +1,100 @@
+# Calls of the procedures drawn at random, from the initial concrete state: a chain of slots
+# with proposals, blocks, votes, ticks and restarts, some of them with an argument that is rejected.
+# The list was kept because it reaches cases of the calls the lists calls.txt and capacity.txt do not
+# reach. The kinds of the lines are those of hardware-test/Expected.lean; no expected value is written
+# here, and `explain` writes the case of each call.
+n 3
+dt 1
+genesis 0
+delta 1
+k 8
+c 3
+committee 2
+optimistic 1
+deep 0
+nodeTick 0 0 1 0 9223372036854775808 1 1
+nodeTick 1 0 1 0 1 1 3
+nodeTick 2 0 1 0 0 1 0
+acBlock 2 0 1 1 0
+nodeTick 4 1 1 1 0 1 4
+nodeMessage 4 1 1 1 2 0 0
+nodeBlock 4 1 1 0 6 1 4 2 1 0 payload 0 
+nodeBlock 4 1 1 1 7 1 4 1 2 0 payload 1 2 0 0 1
+nodeTick 5 1 1 1 1 1 9
+acTick 6 1 1 1
+nodeTick 6 1 1 1 0 1 10
+acMessage 6 1 1 0 2 1 4
+nodeMessage 7 1 0 0 1 0 4
+acMessage 7 1 0 9223372036854775808 0 0 4
+nodeTick 16 4 1 1 1 0 11
+attest 1 4
+nodeTick 16 4 1 1 0 1 112
+acToFG 16 4
+nodeTick 16 4 1 1 1 1 13
+nodeTick 17 4 1 3 1 0 14
+acMessage 17 4 1 1 0 4 11
+acMessage 17 4 1 1 1 4 11
+acMessage 17 4 1 1 2 3 11
+acMessage 17 4 1 1 0 3 11
+acMessage 17 4 1 1 1 4 11
+acMessage 17 4 1 1 2 3 11
+nodeBlock 17 4 1 1 215 1 0 4 0 0 payload 1 0 3 11 1
+acTick 17 4 1 9223372036854775808
+att 0 1 0 0 0 0
+acMessage 18 4 1 1 1 4 0
+nodeMessage 18 4 1 0 1 4 215
+acTick 20 5 1 1
+acMessage 20 5 1 1 2 4 215
+nodeAtt 2 1 0 0 0 0
+nodeBlock 25 5 3 1 16 1 215 5 0 2 0 1 0 0 0 0 1 1 0 0 7 9 payload 8 1 4 11 1 1 4 11 5 1 4 215 1 1 4 0 1 1 4 215 1 2 4 215 5 0 4 215 1 2 4 215 0
+acProposal 21 5
+nodeTick 22 5 1 2 1 1 117
+frame
+acTick 22 5 1 1
+acBlock 22 5 1 1 11
+nodeTick 22 5 1 2 1 1 19
+nodeBlock 22 5 1 1 20 1 4 5 0 3 0 1 0 0 7 9 1 1 0 0 0 0 2 1 0 0 0 0 payload 16 1 4 11 0 1 4 215 0 1 4 0 5 1 4 215 1 2 4 215 0 1 4 215 1 1 4 215 1 2 4 4 1 2 4 215 1 1 4 999 1 0 4 215 1 0 4 215 1 2 4 215 1 1 4 215 1 0 4 215 1 0 4 0 1
+mkBlock 22 5 1 215 825
+attest 1 0
+nodeMessage 23 5 1 9223372036854775808 1 5 20
+frame
+nodeTick 32 8 1 2 1 0 22
+acTick 33 8 1 9223372036854775808
+acBlock 29 7 1 9223372036854775808 20
+nodeMessage 33 8 1 1 0 7 4
+nodeTick 33 8 1 2 1 0 224
+nodeTick 4611686018427387904 1152921504606846976 1 2 1 0 26
+nodeTick 33 8 1 2 1 1 227
+acBlock 33 8 1 1 4
+acTick 34 8 1 1
+acMessage 34 8 1 0 1 8 20
+nodeTick 44 11 1 1 0 1 28
+nodeBlock 44 11 1 0 29 1 28 11 0 0 payload 2 1 10 28 1 2 10 28 1
+nodeMessage 44 11 1 1 1 11 28
+nodeMessage 44 11 1 1 1 9 28
+nodeTick 44 11 1 1 1 1 31
+mkBlock 44 11 1 20 330
+nodeTick 45 11 1 1 1 1 132
+nodeMessage 45 11 1 1 2 11 215
+nodeMessage 45 11 1 1 2 12 28
+frame
+mkBlock 45 11 1 28 320
+acMessage 45 11 1 1 0 12 28
+nodeTick 45 11 1 1 1 0 33
+nodeMessage 45 11 1 1 2 11 28
+acMessage 45 11 1 9223372036854775808 0 11 28
+nodeBlock 45 11 1 1 34 1 11 11 1 0 payload 0 
+nodeMessage 46 11 1 1 0 11 34
+nodeBlock 46 11 1 1 35 1 34 11 2 0 payload 1 2 10 34 1
+acMessage 46 11 1 1 0 10 34
+acMessage 46 11 1 1 1 10 34
+acMessage 46 11 1 1 2 10 34
+frame
+nodeTick 46 11 1 1 1 0 37
+att 1 1 0 0 0 0
+frame
+acToFG 46 11
+nodeTick 46 11 1 1 1 1 28
+nodeTick 46 11 1 1 1 0 239
+attest 1 34
+nodeBlock 47 11 1 0 40 1 34 11 2 0 payload 0 

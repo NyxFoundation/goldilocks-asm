@@ -1,0 +1,57 @@
+# More validators than one quadword of a set has bits: with 130 validators, a set of validators of a
+# chain state takes three quadwords (the validators 0 to 63, 64 to 127, and 128 and 129). The calls
+# are made in this order from the initial concrete state. The kinds of the lines are those of
+# hardware-test/Expected.lean; no expected value is written here, and `explain` writes the case of
+# each call. No set reaches its quorum (87 validators): a concrete state has room for 16 attestations.
+n 130
+dt 2
+genesis 100
+delta 1
+k 2
+c 2
+committee 3
+optimistic 1
+deep 1
+
+# ---- The sets of the chain states ----
+# A block by the validator 64, with attestations of the last validator of the first quadword, the
+# first and the last of the second, and both of the third (one of them a timeout)
+block 101 1 100 1 64 5  63 1 100 0 0 0  64 1 100 0 0 0  127 1 100 0 0 0  128 1 100 1 0 0  129 1 100 0 0 0
+# A block on it: its chain state starts as a copy, and bits are added in each quadword (the validator
+# 128 had only the timeout)
+block 102 1 101 2 129 3  0 1 100 0 0 0  65 1 100 1 0 0  128 1 100 0 0 0
+# Rejected: the proposer, and the validator of an attestation, just above the last validator
+block 103 1 101 2 130 0
+block 103 1 101 2 0 1  130 1 100 0 0 0
+frame
+
+# ---- Attestations, and the attestation duty ----
+att 64 2 101 0 0 0
+att 129 2 101 1 0 0
+att 130 2 101 0 0 0
+nodeAtt 128 2 101 0 0 0
+nodeAtt 130 2 101 0 0 0
+attest 129 102
+attest 130 102
+
+# ---- The AC and the node handlers ----
+# A block with declared head votes of the validators 64 and 129
+nodeBlock 12 3 128 1  103 1 102 3 128 2  66 1 100 0 0 0  126 1 100 1 0 0  payload 2  64 2 102 1  129 2 102 0
+# Rejected: a declared head vote of the validator 130, and the validator 130 itself
+nodeBlock 12 3 128 1  104 1 102 3 128 0  payload 1  130 2 102 1
+nodeBlock 12 3 130 1  104 1 102 3 128 0  payload 0
+# Votes of three validators, one of each quadword
+acMessage 13 3 128 0  63 3 103
+nodeMessage 13 3 128 0  64 3 103
+nodeMessage 13 3 128 0  129 3 103
+nodeMessage 13 3 128 0  130 3 103
+acBlock 13 3 129 1 103
+acToFG 14 3
+acTick 14 3 129 1
+# The block of a proposal carries attestations of validators of each quadword
+mkBlock 16 4 129 103 900
+acProposal 16 4
+nodeTick 16 4 129 129 1 1 901
+nodeTick 17 4 65 129 1 1 902
+nodeTick 18 4 65 129 1 1 903
+frame

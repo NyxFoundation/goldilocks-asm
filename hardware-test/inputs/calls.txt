@@ -1,0 +1,249 @@
+# The calls of the AC and of the node handlers, from the initial concrete state. The kinds of the
+# lines are those of hardware-test/Expected.lean; no expected value is written here. The comments say what
+# each call is there for; `lake env lean --run hardware-test/Expected.lean explain <this file>` writes the
+# case of each call as Lean computes it.
+#
+# Three validators (the quorum is two) and a committee of three: an optimistic lock needs three
+# voters, half of the committee is two. `Δ` is 1: the slot `s` is the times 4·s to 4·s + 3, its vote
+# is due at 4·s + 1 and its confirmation update at 4·s + 2. The lock window `k` and the fast increment
+# `c` are 2, and deep sources are on at the depth 1.
+n 3
+dt 2
+genesis 100
+delta 1
+k 2
+c 2
+committee 3
+optimistic 1
+deep 1
+
+# ---- The slot 0: genesis alone ----
+# No slot before: an empty payload, and genesis as the parent. No lock, and genesis is no source
+acProposal 0 0
+acToFG 0 0
+# Before the vote is due nothing happens in the slot 0, also when a block (genesis) is received
+acTick 0 0 0 1
+acBlock 0 0 0 1 100
+# Rejected: the validator is not below n (n, and the 64-bit maximum), and the `val` of a vote
+acTick 1 0 3 1
+acBlock 1 0 3 1 100
+acBlock 1 0 18446744073709551615 1 100
+acMessage 1 0 3 1 0 0 100
+acMessage 1 0 0 1 3 0 100
+nodeMessage 1 0 0 1 18446744073709551615 0 100
+mkBlock 1 0 3 100 7
+nodeBlock 1 0 3 1 101 1 100 0 0 0 payload 0
+nodeTick 1 0 3 0 1 1 7
+nodeTick 1 0 0 3 1 1 7
+# A vote of a later slot changes nothing; the vote of the node itself arrives before it votes
+acMessage 0 0 0 1 1 5 100
+nodeMessage 0 0 0 1 0 0 100
+# The vote is due; the pool holds it already. Then the node has voted in the slot
+acTick 1 0 0 1
+acTick 1 0 0 1
+# The time of the confirmation update: there is none in the slot 0
+acTick 2 0 0 1
+nodeTick 2 0 0 1 1 1 7
+# The vote of another validator, and the same vote again
+acMessage 3 0 0 1 1 0 100
+acMessage 3 0 0 1 1 0 100
+# Rejected: a time that is not of the slot (before it, and after it), by each procedure
+acTick 3 1 0 1
+acTick 8 1 0 1
+acProposal 3 1
+acProposal 8 1
+acToFG 3 1
+acToFG 8 1
+acMessage 3 1 0 1 1 1 100
+acMessage 8 1 0 1 1 1 100
+acBlock 3 1 0 1 100
+acBlock 8 1 0 1 100
+mkBlock 3 1 0 100 7
+mkBlock 8 1 0 100 7
+nodeBlock 3 1 0 1 101 1 100 1 0 0 payload 0
+nodeBlock 8 1 0 1 101 1 100 1 0 0 payload 0
+nodeMessage 3 1 0 1 1 1 100
+nodeMessage 8 1 0 1 1 1 100
+nodeTick 3 1 0 0 1 1 7
+nodeTick 8 1 0 0 1 1 7
+
+# ---- The slot 1: a proposal, a fork, and an optimistic lock ----
+# The tick at the start of the slot, for another proposer, and then for the node as the proposer: the
+# payload has the two votes of the slot 0, the block 101 is built on genesis and received, and the
+# node votes for it at once, as it is a block of the slot
+nodeTick 4 1 0 1 1 0 101
+nodeTick 4 1 0 0 1 0 101
+# Rejected: the digest is the root of a block the concrete state has (the FG refuses the block)
+nodeTick 4 1 0 0 1 0 101
+# A block of the slot on genesis, with the votes of the slot 0 declared: both in the pool, one of them
+# not flagged as support; and one the pool does not back
+nodeBlock 4 1 0 1 102 1 100 1 1 0 payload 3 0 0 100 1 1 0 100 0 2 0 100 1
+# Rejected: the block is of a later slot; no parent; the FG refuses the root; `proposer` ≥ n; more
+# attestations than a block can carry
+nodeBlock 5 1 0 1 103 1 101 2 2 0 payload 0
+nodeBlock 5 1 0 1 103 0 101 1 2 0 payload 0
+nodeBlock 5 1 0 1 102 1 100 1 1 0 payload 0
+nodeBlock 5 1 0 1 103 1 101 1 3 0 payload 0
+nodeBlock 5 1 0 1 103 1 101 1 2 9 payload 0
+# Rejected: a declared head vote of the slot of the block, one of the slot 2^64 − 1 for a block of the
+# slot 0, one with `val` ≥ n, and one vote more than an AC payload argument holds
+nodeBlock 5 1 0 1 103 1 100 1 2 0 payload 1 0 1 100 1
+nodeBlock 5 1 0 1 103 1 100 0 2 0 payload 1 0 18446744073709551615 100 1
+nodeBlock 5 1 0 1 103 1 100 1 2 0 payload 1 3 0 100 1
+nodeBlock 5 1 0 1 103 1 100 1 2 0 payload 17 0 0 100 1
+# The votes of the slot: two voters are too few, the third gives a fast lock on the block 101, and
+# `latest_confirmed` moves to it
+acMessage 5 1 0 1 1 1 101
+nodeMessage 5 1 0 1 2 1 101
+# The lock is a source for the FG, and the node signs a target vote for genesis, the entry of the
+# block; signed again, there is no attestation
+nodeTick 5 1 0 1 1 1 7
+nodeTick 5 1 0 1 1 1 7
+# The blocks a proposal can build on: genesis, without and with attestations to carry; one that is not
+# valid against the parent stays out. Rejected: no block with the root of the parent
+mkBlock 6 1 1 101 900
+att 0 1 100 0 0 0
+att 1 1 100 4 0 0
+att 2 2 101 2 1 100
+mkBlock 6 1 1 101 18446744073709551615
+mkBlock 6 1 1 999 900
+# The confirmation update of the slot 0: the votes for genesis are a majority, but genesis gets no
+# lock, and `latest_confirmed` stays, as it is after genesis
+acTick 6 1 0 1
+# Too late for an optimistic lock and for the vote
+acBlock 7 1 0 1 102
+acBlock 7 1 0 1 999
+
+# ---- The slot 2: the lock on the block 101 against three votes for the fork ----
+# Votes for the fork, of the slot and of the slot before. The second vote of the validator 1 in the
+# slot 1 is admitted, the third is not: it is an equivocator
+acMessage 8 2 2 1 0 2 102
+acMessage 8 2 2 1 1 2 102
+acMessage 8 2 2 1 1 1 102
+acMessage 8 2 2 1 1 1 100
+acMessage 8 2 2 1 2 1 101
+# A third voter for the fork: the lock on the block 101 vetoes the block 102, and the deepest block
+# that three validators vote for and no lock vetoes is genesis, which is `F`
+acMessage 8 2 2 1 2 2 102
+# An equivocator in the slot itself, and a third vote of it
+acMessage 8 2 2 1 2 2 101
+acMessage 8 2 2 1 2 2 100
+# The payload of a proposal, with a vote whose head the concrete state does not have: not in the
+# support
+acMessage 8 2 2 1 0 1 999
+acProposal 8 2
+# Due without the permission: the slot counts as voted, and no vote is emitted
+acTick 9 2 1 0
+acTick 9 2 1 1
+acTick 10 2 1 1
+
+# ---- The slot 3: a confirmation that a lock vetoes, and a lock that moves ----
+# Three votes of the slot 2 for the fork are a majority, but the lock on the block 101 is live
+acTick 14 3 1 1
+# Too late for the vote of the slot
+acBlock 15 3 1 1 102
+# A restart of the node: it has not joined until the start of the slot before is after the restart
+nodeRestart 15 3
+acTick 17 4 1 1
+acTick 18 4 1 1
+acBlock 17 4 1 1 102
+acMessage 17 4 1 1 0 4 102
+acProposal 16 4
+acToFG 16 4
+nodeTick 16 4 1 1 1 1 901
+# Joined again in the slot 5, where its vote is due. No lock is live: the anchor is genesis, which is
+# no source
+acMessage 20 5 1 1 0 4 102
+acTick 21 5 1 18446744073709551615
+acToFG 22 5
+nodeTick 22 5 1 0 1 1 901
+
+# ---- Finality: attestations in blocks, and the sources and attestations of ticks ----
+# The block 110 carries the two attestations of the entry of the block 101 and justifies the height 1.
+# For a proposal on it those are no longer valid, and neither is the one that names the block 101
+nodeBlock 24 6 1 1 110 1 101 6 0 2 0 1 100 0 0 0 1 1 100 8 7 9 payload 2 0 5 102 1 1 5 102 1
+mkBlock 24 6 1 110 902
+att 0 2 110 2 1 100
+att 1 2 110 2 1 100
+mkBlock 24 6 1 110 902
+# The node votes for the block of the slot when it receives it, and the other two follow: a lock
+acMessage 24 6 1 1 0 6 110
+acMessage 24 6 1 1 2 6 110
+acMessage 24 6 1 1 1 6 110
+nodeTick 25 6 1 0 1 1 903
+# The start of the slot 7 with a proposal of the node, its vote, and the FG update, in one call
+nodeTick 28 7 1 1 1 1 111
+acMessage 28 7 1 1 0 7 111
+acMessage 28 7 1 1 2 7 111
+# The update of the slot 6 in the slot 7, with locks for the slot 6
+acTick 30 7 1 1
+nodeBlock 32 8 1 1 112 1 111 8 2 0 payload 3 0 7 111 1 1 7 111 1 2 7 111 1
+acMessage 32 8 1 1 0 8 112
+acMessage 32 8 1 0 2 8 112
+acTick 33 8 1 0
+# The update of the slot 7: the saved result of the slot 6 is an ancestor, so there is a slow lock too
+acTick 34 8 1 1
+acToFG 35 8
+# The slot 10 after the slot 8: the pools are empty, and the saved results are two slots older
+nodeTick 40 10 1 1 1 1 113
+nodeTick 42 10 1 1 1 1 7
+# One voter a slot: a majority of the voters but not half of the committee. The result of the slot 11
+# extends that of the slot 10, so there is a slow lock and no fast one, and the source is a deep one:
+# the block of the lock, received by the start of the slot 11
+acTick 45 11 1 1
+acTick 46 11 1 1
+acMessage 49 12 1 0 0 12 113
+acMessage 49 12 1 0 2 12 113
+acTick 50 12 1 1
+acToFG 51 12
+# The two votes of the slot 12 above are half of the committee, so the update gives a fast lock too
+acTick 54 13 1 1
+# Two votes for the block 102 of the fork are opponents of the locks of the slot 12 in the slot 14:
+# the vote there moves them back to genesis. The head is then on the fork
+acMessage 54 13 1 0 0 13 102
+acMessage 54 13 1 0 2 13 102
+acProposal 56 14
+acTick 57 14 1 1
+# A tick that does nothing but move the slot, at the last time of a slot
+acTick 59 14 1 1
+# Rejected: a slot before `m`, by each procedure
+acTick 32 8 0 1
+acProposal 32 8
+acToFG 32 8
+acMessage 32 8 0 1 1 8 100
+acBlock 32 8 0 1 100
+mkBlock 32 8 0 100 7
+nodeBlock 32 8 0 1 120 1 111 8 0 0 payload 0
+nodeMessage 32 8 0 1 1 8 100
+nodeTick 32 8 0 0 1 1 7
+
+# ---- The upper bound on times ----
+# The last slot that is not rejected, 2^60 − 5, at its first time; a vote of the slot 2^64 − 1 changes
+# nothing
+acProposal 4611686018427387884 1152921504606846971
+acMessage 4611686018427387884 1152921504606846971 0 1 1 18446744073709551615 110
+nodeTick 4611686018427387885 1152921504606846971 0 0 1 1 7
+# Rejected: the slot after it, by each procedure; the 64-bit maximum; and the slot 2^64 − 2, by each
+# procedure, at a time that looks like one of the slot when 4·s and 4·(s + k + 2) wrap around
+acTick 4611686018427387888 1152921504606846972 0 1
+acTick 18446744073709551612 18446744073709551615 0 1
+acTick 18446744073709551608 18446744073709551614 0 1
+acProposal 18446744073709551608 18446744073709551614
+acToFG 18446744073709551608 18446744073709551614
+acMessage 18446744073709551608 18446744073709551614 0 1 1 1 100
+acBlock 18446744073709551608 18446744073709551614 0 1 100
+mkBlock 18446744073709551608 18446744073709551614 0 100 7
+nodeBlock 18446744073709551608 18446744073709551614 0 1 120 1 112 9 0 0 payload 0
+nodeMessage 18446744073709551608 18446744073709551614 0 1 1 1 100
+nodeTick 18446744073709551608 18446744073709551614 0 0 1 1 7
+acProposal 4611686018427387888 1152921504606846972
+acToFG 4611686018427387888 1152921504606846972
+acMessage 4611686018427387888 1152921504606846972 0 1 1 1 100
+acBlock 4611686018427387888 1152921504606846972 0 1 100
+mkBlock 4611686018427387888 1152921504606846972 0 100 7
+nodeBlock 4611686018427387888 1152921504606846972 0 1 120 1 112 1152921504606846972 0 0 payload 0
+nodeMessage 4611686018427387888 1152921504606846972 0 1 1 1 100
+nodeTick 4611686018427387888 1152921504606846972 0 0 1 1 7
+# A block of the 64-bit maximum as its root, and its vote
+nodeBlock 4611686018427387886 1152921504606846971 0 1 18446744073709551615 1 112 9 0 0 payload 0
+frame

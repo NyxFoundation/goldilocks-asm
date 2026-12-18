@@ -1,0 +1,162 @@
+# The capacities of a concrete state, reached by calls of the AC and of the node handlers, from the
+# initial concrete state. The kinds of the lines are those of hardware-test/Expected.lean; no expected value
+# is written here, and `explain` writes the case of each call, as for calls.txt.
+#
+# Twelve validators, as a validator has at most two votes of a slot admitted, and a committee of one:
+# one voter is enough for an optimistic lock, so each vote for a deeper block gives one more. The lock
+# window `k` is 8, and deep sources are off.
+n 12
+dt 2
+genesis 100
+delta 1
+k 8
+c 2
+committee 1
+optimistic 1
+deep off
+
+# ---- The votes of one slot (16) ----
+# Eleven validators vote for genesis and five of them for a block nobody has: the pool is full
+acMessage 4 1 11 1 0 1 100
+acMessage 4 1 11 1 1 1 100
+acMessage 4 1 11 1 2 1 100
+acMessage 4 1 11 1 3 1 100
+acMessage 4 1 11 1 4 1 100
+acMessage 4 1 11 1 5 1 100
+acMessage 4 1 11 1 6 1 100
+acMessage 4 1 11 1 7 1 100
+acMessage 4 1 11 1 8 1 100
+acMessage 4 1 11 1 9 1 100
+acMessage 4 1 11 1 10 1 100
+nodeMessage 4 1 11 1 0 1 999
+nodeMessage 4 1 11 1 1 1 999
+nodeMessage 4 1 11 1 2 1 999
+nodeMessage 4 1 11 1 3 1 999
+nodeMessage 4 1 11 1 4 1 999
+# Rejected: one more vote. Accepted: a vote the pool holds, and a third vote of a validator
+acMessage 4 1 11 1 5 1 999
+nodeMessage 4 1 11 1 5 1 999
+acMessage 4 1 11 1 0 1 100
+nodeMessage 4 1 11 1 0 1 7
+# Rejected: the vote of the node itself does not fit, when it is due, also when a vote of another slot
+# arrives then, and when a block of the slot arrives, which the FG has accepted by then
+acTick 5 1 11 1
+acBlock 5 1 11 1 100
+acMessage 5 1 11 1 5 9 100
+nodeMessage 5 1 11 1 5 9 100
+nodeTick 5 1 11 0 1 1 7
+nodeBlock 4 1 11 1 101 1 100 1 0 1 0 1 100 0 0 0 payload 0
+# Without the permission there is no vote that has to fit
+acTick 5 1 11 0
+# In the slot 2 the full pool is that of the slot before. Rejected: one more vote of the slot 1
+acMessage 8 2 11 1 5 1 999
+nodeMessage 8 2 11 1 5 1 999
+# The payload has sixteen votes, as many as it can, and so has the block of the proposal
+acProposal 8 2
+nodeTick 8 2 11 11 1 0 101
+# Rejected: a proposal whose own vote does not fit in the pool of its slot
+acMessage 12 3 11 0 0 3 101
+acMessage 12 3 11 0 1 3 101
+acMessage 12 3 11 0 2 3 101
+acMessage 12 3 11 0 3 3 101
+acMessage 12 3 11 0 4 3 101
+acMessage 12 3 11 0 5 3 101
+acMessage 12 3 11 0 6 3 101
+acMessage 12 3 11 0 7 3 101
+acMessage 12 3 11 0 0 3 100
+acMessage 12 3 11 0 1 3 100
+acMessage 12 3 11 0 2 3 100
+acMessage 12 3 11 0 3 3 100
+acMessage 12 3 11 0 4 3 100
+acMessage 12 3 11 0 5 3 100
+acMessage 12 3 11 0 6 3 100
+acMessage 12 3 11 0 7 3 100
+nodeTick 12 3 11 11 1 1 102
+
+# ---- The attestations of one block (8) ----
+# Eight attestations of the entry of every block so far, then a ninth
+att 0 1 100 0 0 0
+att 1 1 100 0 0 0
+att 2 1 100 0 0 0
+att 3 1 100 0 0 0
+att 4 1 100 0 0 0
+att 5 1 100 0 0 0
+att 6 1 100 0 0 0
+att 7 1 100 0 0 0
+mkBlock 12 3 11 101 102
+att 8 1 100 0 0 0
+# Rejected: the proposal would carry nine, as a call of its own and in a tick
+mkBlock 12 3 11 101 102
+nodeTick 16 4 11 11 1 1 102
+# A block that carries six of them: a proposal on it carries the other three, one on genesis nine
+nodeBlock 16 4 11 1 103 1 101 4 0 6  0 1 100 0 0 0  1 1 100 4 0 0  2 1 100 0 5 6  3 1 100 0 0 0  4 1 100 0 0 0  5 1 100 0 0 0 payload 0
+mkBlock 16 4 11 103 104
+mkBlock 16 4 11 100 104
+nodeTick 20 5 11 11 1 1 104
+
+# ---- The attestations of a concrete state (16) ----
+att 0 9 100 0 0 0
+att 1 9 100 0 0 0
+att 2 9 100 0 0 0
+att 3 9 100 0 0 0
+att 4 9 100 0 0 0
+att 5 9 100 0 0 0
+# Rejected: with two new attestations there would be seventeen
+nodeBlock 20 5 11 1 105 1 103 5 0 2  9 1 100 0 0 0  10 1 100 0 0 0 payload 0
+nodeBlock 20 5 11 1 105 1 103 5 0 1  9 1 100 0 0 0 payload 0
+
+# ---- The locks (16) ----
+# A chain of blocks of the slots 6 to 15 after the block 105, received in the slot 20: the concrete
+# state has room for one more block
+nodeBlock 80 20 11 0 110 1 105 6 0 0 payload 0
+nodeBlock 80 20 11 0 111 1 110 7 0 0 payload 0
+nodeBlock 80 20 11 0 112 1 111 8 0 0 payload 0
+nodeBlock 80 20 11 0 113 1 112 9 0 0 payload 0
+nodeBlock 80 20 11 0 114 1 113 10 0 0 payload 0
+nodeBlock 80 20 11 0 115 1 114 11 0 0 payload 0
+nodeBlock 80 20 11 0 116 1 115 12 0 0 payload 0
+nodeBlock 80 20 11 0 117 1 116 13 0 0 payload 0
+nodeBlock 80 20 11 0 118 1 117 14 0 0 payload 0
+nodeBlock 80 20 11 0 119 1 118 15 0 0 payload 0
+# Each vote is for a later block of the chain than the vote before: thirteen locks
+acMessage 80 20 11 0 0 20 101
+acMessage 80 20 11 0 1 20 103
+acMessage 80 20 11 0 2 20 105
+acMessage 80 20 11 0 3 20 110
+acMessage 80 20 11 0 4 20 111
+acMessage 80 20 11 0 5 20 112
+acMessage 80 20 11 0 6 20 113
+acMessage 80 20 11 0 7 20 114
+acMessage 80 20 11 0 8 20 115
+acMessage 80 20 11 0 9 20 116
+acMessage 80 20 11 0 10 20 117
+acMessage 80 20 11 0 0 20 118
+acMessage 80 20 11 0 1 20 119
+# In the slot 21, a vote for a block that is not there yet, and votes that give three more locks
+acMessage 84 21 11 0 10 21 120
+nodeMessage 84 21 11 0 0 21 101
+nodeMessage 84 21 11 0 1 21 103
+nodeMessage 84 21 11 0 2 21 105
+# Rejected, as there would be seventeen locks: a vote for a later block, the block that is voted for,
+# which the FG has accepted by then, and the vote of the node itself when it is due
+acMessage 84 21 11 0 5 21 110
+nodeMessage 84 21 11 0 5 21 110
+nodeBlock 84 21 11 0 120 1 119 21 0 0 payload 0
+acTick 85 21 11 1
+acBlock 85 21 11 1 119
+nodeTick 85 21 11 0 1 1 7
+# The update of the slot 20 finds its lock there already
+acTick 86 21 11 1
+
+# ---- The blocks (16) ----
+# In the slot 30 the locks have expired, and the block 120 is accepted: the sixteenth
+nodeBlock 120 30 11 0 120 1 119 21 0 0 payload 0
+# Rejected: the concrete state is full of blocks, also for the block of a proposal
+nodeBlock 120 30 11 1 130 1 120 30 0 0 payload 0
+acMessage 120 30 11 0 0 30 120
+acMessage 120 30 11 0 1 30 120
+acMessage 120 30 11 0 2 30 120
+nodeTick 124 31 11 11 1 0 130
+# The node handler of a restart at a full concrete state
+nodeRestart 126 31
+frame

@@ -1,0 +1,361 @@
+# Inputs for the check on real hardware: the parameters, then one call per line. The calls are made
+# in this order on one concrete state, starting from the initial concrete state (genesis alone, no
+# attestations).
+#
+#   att <val> <h> <T> <flags> <f1> <f2>
+#       a call of onAttestation with six quadwords (flags: bit 0 = timeout, bit 1 = a finality pair
+#       is present)
+#   block <root> <parent present> <parent> <slot> <proposer> <count> <items…>
+#       a call of onBlock with a block argument; each item is six quadwords like those of `att`,
+#       and the quadwords a line does not give are zero
+#   frame
+#       a call of toFrame, which writes the FG frame of the concrete state to a frame output
+#   nodeAtt <val> <h> <T> <flags> <f1> <f2>
+#       a call of nodeOnAttestation, the node handler of an attestation, with six quadwords like
+#       those of `att`
+#   attest <v> <src>
+#       a call of attest, the attestation duty of the FG, for the validator `v` and the source with
+#       the root `src`. It returns 0 (rejected), 1 (no attestation to sign) or 2 (an attestation,
+#       written to an attestation output and recorded in the concrete state)
+#   restart <t> <s>
+#       a call of acRestart, the restart of the AC, at the time `t` of the slot `s`. It returns 1
+#       (the part of the AC state is restarted and each block is stamped) or 0 (rejected)
+#   nodeRestart <t> <s>
+#       a call of nodeRestart, the node handler of a restart, with the time and the slot like those
+#       of `restart`
+#
+# All numbers are unsigned decimal quadwords. No expected values are written here: they come from
+# evaluating this list in Lean (hardware-test/Expected.lean). The comments say what each call is there
+# for; `lake env lean --run hardware-test/Expected.lean explain <this file>` writes the reason of
+# each rejection as Lean computes it, for each frame call the case of each block (not a block of
+# the tree, or the way it is viable or not), and for each accepted nodeAtt call whether the FG store
+# has the attestation or it is new, for each attest call the case it is, and for each accepted
+# restart the roots of the blocks, in the order of the times its line gives.
+
+# Three validators (the quorum is two), a timeout after two slots, and the genesis root 100. For
+# the AC, `Δ` is 1, so the slot `s` is the times from 4·s to 4·s + 3, and the lock window `k` is 2.
+n 3
+dt 2
+genesis 100
+delta 1
+k 2
+c 2
+committee 3
+optimistic 1
+deep 1
+
+# ---- The frame of the initial concrete state ----
+# Genesis alone: it is the tree, and viable by its height
+frame
+
+# ---- The restart of the AC on the initial concrete state ----
+# Rejected: a time that is not of the slot (the last time of the slot before, and the first of the
+# slot after)
+restart 3 1
+restart 8 1
+# A restart at the time 0, of the slot 0: genesis keeps −∞, and `restart_time` is the time 0
+restart 0 0
+# The node handler of a restart on a concrete state with genesis alone. Rejected: a time that is not
+# of the slot (before it, and after it)
+nodeRestart 3 1
+nodeRestart 8 1
+# A restart by the node handler in the slot `m` itself, at the time 1: genesis keeps −∞, and
+# `restart_time` is now 1
+nodeRestart 1 0
+
+# ---- Attestation calls on the initial concrete state ----
+# A new attestation, then the same six quadwords again (a duplicate)
+att 0 1 100 0 0 0
+att 0 1 100 0 0 0
+# Other quadwords with the same abstract value: without a finality pair its two quadwords are not
+# read, and only the two low bits of the flags are read
+att 0 1 100 4 7 9
+att 0 1 100 0 18446744073709551615 18446744073709551615
+# val >= n is rejected: val = n, the 64-bit maximum, and 2^63 (below n only if read as signed)
+att 3 1 100 0 0 0
+att 18446744073709551615 1 100 0 0 0
+att 9223372036854775808 1 100 0 0 0
+
+# ---- Blocks: a chain that justifies and finalizes ----
+# An accepted block on genesis. It carries the attestation the concrete state already has and a new
+# one; the two justify height 1.
+block 101 1 100 1 0 2  0 1 100 0 0 0  1 1 100 0 0 0
+# Frame: genesis is one below `hmax`, and viable because `J`, genesis, is its ancestor
+frame
+# Rejected: the concrete state has a block with this root
+block 101 1 100 2 0 0
+# Rejected: the concrete state has no block with the root of the parent
+block 102 1 999 2 0 0
+# Rejected: no parent (the quadword of the parent is not read)
+block 102 0 101 2 0 0
+# Rejected: the argument does not have an abstract value. proposer = n, the 64-bit maximum as the
+# proposer, and val = n in a carried attestation (the first item, and the second)
+block 102 1 101 2 3 0
+block 102 1 101 2 18446744073709551615 0
+block 102 1 101 2 0 1  3 2 101 2 1 100
+block 102 1 101 2 0 2  0 2 101 2 1 100  3 2 101 2 1 100
+# Rejected: the state transition fails, because the slot does not increase
+block 102 1 101 1 2 0
+# Accepted: two attestations with the finality pair (1, 100) justify height 2 and finalize
+# height 1 in the chain state of the block. `J` moves to the block 101.
+block 102 1 101 2 2 2  0 2 101 2 1 100  1 2 101 2 1 100
+# Frame: genesis is now two below `hmax`, and not viable
+frame
+
+# ---- A fork from genesis ----
+# Accepted: a second block on genesis that carries the two attestations the concrete state already
+# has. Its root is the 64-bit maximum (2^64 - 1)
+block 18446744073709551615 1 100 5 1 2  0 1 100 0 0 0  1 1 100 0 0 0
+# Frame: both chains are in the tree. The block 2^64 - 1 is one below `hmax`, `hj + 1 < hmax` is
+# false, and `J`, the block 101, is not its ancestor: not viable
+frame
+# A restart in the slot 1, at its first time: `F` is genesis, so every block is in the tree, and
+# every block but genesis is stamped with the time 4
+restart 4 1
+# An attestation arrives first by a call of the node handler, then in a block. It is new, and has
+# a finality pair, whose second quadword the caller passes on the stack
+nodeAtt 0 2 18446744073709551615 2 1 100
+# Accepted: justifies height 2 on the fork. The justification is at the same height as `J` and
+# has the greater root, so `J` moves to the block 2^64 - 1. The 64-bit maximum is the root of the
+# parent and the slot.
+block 112 1 18446744073709551615 18446744073709551615 1 2  0 2 18446744073709551615 2 1 100  1 2 18446744073709551615 2 1 100
+# Frame: with `J` on the fork, the block 2^64 - 1 is viable and the block 101 is not
+frame
+
+# ---- Heights entered by a timeout, with a pending pair ----
+# Accepted, twice: a block on the block 101 with two votes for it, one of them new and without a
+# finality pair. The height 1 is not finalized, so the votes do not justify; they are a progress
+# quorum, the entry is two slots old, and the chain enters height 3 by a timeout with the pair
+# (1, 100) still pending. Each block is the entry of its own chain.
+block 141 1 101 3 0 2  0 2 101 2 1 100  2 2 101 0 0 0
+block 142 1 101 4 0 2  0 2 101 2 1 100  2 2 101 0 0 0
+# Accepted: a third block on genesis, with the two attestations of the first
+block 121 1 100 6 1 2  0 1 100 0 0 0  1 1 100 0 0 0
+
+# ---- The attestation duty: the record from empty to three heights ----
+# Rejected: v >= n (v = n, and the 64-bit maximum)
+attest 3 100
+attest 18446744073709551615 100
+# Rejected: the concrete state has no block with the root of the source
+attest 0 999
+# An attestation: a target vote at a new height (3), with the finality pair of the previous
+# height, which is justified; the record has nothing at height 2, so it permits the pair. Two new
+# heights of the record: 3 with the target 112, and 2 with the lock 2^64 - 1.
+attest 0 112
+# No attestation: the record has this target at the height
+attest 0 112
+# No attestation: the record has another lock at height 2
+attest 1 101
+# An attestation: a timeout, because height 3 has another target. The previous height is
+# justified, but the record has another lock at height 2 and does not permit the pair (2, 101).
+attest 2 102
+# No attestation: the root is among the timeouts of the height (the first of them)
+attest 2 102
+# An attestation: a target vote at height 2, where the record has the lock but no target yet, with
+# the finality pair (1, 100), a third height of the record
+attest 1 18446744073709551615
+# No attestation: another source on genesis, locked out at height 2 like the block 101
+attest 0 121
+
+# ---- Back on the first chain: finalization moves F ----
+# Accepted: justifies height 3 and finalizes height 2; `J` moves to 102 and `F` to 101
+block 103 1 102 3 0 2  0 3 102 2 2 101  1 3 102 2 2 101
+# Frame: genesis and the fork are no longer blocks of the tree
+frame
+# Rejected: a slot before `m` (the time is of that slot)
+restart 3 0
+# A restart in the slot 2, at its last time: `F` is the block 101. The blocks 101, 102, 141, 142
+# and 103 are in the tree and stamped with the time 11; the blocks of the fork (2^64 - 1, 112 and
+# 121) are not, and are stamped with +∞; genesis keeps −∞
+restart 11 2
+# The node handler. Rejected: a slot before `m`. Then a restart in the slot `m` itself, at the time
+# 10: the blocks of the tree are stamped with 10 in place of 11, the blocks of the fork keep +∞
+nodeRestart 7 1
+nodeRestart 10 2
+# Rejected: the upper bound on times. The time 2^62 of the slot 2^60; the slot 2^60 - 4, whose
+# 4·(s + k + 2) is 2^62, at a time below the bound; the 64-bit maximum as the slot; and the 64-bit
+# maximum as the time
+restart 4611686018427387904 1152921504606846976
+restart 4611686018427387888 1152921504606846972
+restart 18446744073709551612 18446744073709551615
+restart 18446744073709551615 2
+# The node handler rejects the same four calls
+nodeRestart 4611686018427387904 1152921504606846976
+nodeRestart 4611686018427387888 1152921504606846972
+nodeRestart 18446744073709551612 18446744073709551615
+nodeRestart 18446744073709551615 2
+# A new attestation by a call of the node handler, then in a block
+nodeAtt 2 3 102 0 0 0
+# Accepted: a block on the block 102 with two votes for it, one without a finality pair. Height 2
+# is not finalized in this chain, so the chain enters height 4 by a timeout with the pair
+# (2, 101) still pending.
+block 143 1 102 4 0 2  0 3 102 2 2 101  2 3 102 0 0 0
+# Rejected: the parent does not extend `F` (the fork, and genesis itself)
+block 113 1 112 7 0 0
+block 113 1 100 7 0 0
+# Accepted: two timeout attestations with the finality pair (3, 102), written with other upper bits
+# of the flags. They finalize height 3 (`F` moves to 102); the entry is not yet two slots old, so
+# the height does not time out.
+block 104 1 103 4 0 2  0 4 103 3 3 102  1 4 103 18446744073709551615 3 102
+# Frame: the tree starts at the block 102
+frame
+# Accepted: no attestations; the entry is now two slots old and height 4 times out
+block 105 1 104 5 0 0
+# Frame: `hmax` is now two above `hj`, so the blocks one below `hmax` are viable whatever `J` is
+frame
+# Rejected: the state transition fails. An attestation that is not valid (its finality pair is no
+# longer pending), one whose height is 0, one whose finality pair is not below its height, and one
+# that names another root
+block 106 1 105 6 0 1  2 4 103 2 3 102
+block 106 1 105 6 0 1  2 0 105 0 0 0
+block 106 1 105 6 0 1  2 5 105 2 5 105
+block 106 1 105 6 0 1  2 5 104 0 0 0
+
+# ---- Calls of the node handler of an attestation ----
+# The six quadwords of an attestation the node handler added before: the FG store has it
+nodeAtt 2 3 102 0 0 0
+# Other quadwords with the same abstract value as the one above and the one the node handler added
+# before the block 112
+nodeAtt 2 3 102 4 7 9
+nodeAtt 0 2 18446744073709551615 6 1 100
+# val >= n is rejected: val = n, and the 64-bit maximum
+nodeAtt 3 0 0 0 0 0
+nodeAtt 18446744073709551615 0 0 0 0 0
+
+# ---- Attestation calls in between ----
+# The 64-bit maximum in every quadword but val
+att 0 18446744073709551615 18446744073709551615 18446744073709551615 18446744073709551615 18446744073709551615
+# val = n - 1
+att 2 5 105 0 0 0
+# val >= n again
+att 3 5 105 0 0 0
+
+# ---- Up to the capacity of the attestations (16) ----
+# Accepted: carries the attestation the last call added and a new one (15 attestations); the two
+# justify height 5, whose previous height is not justified
+block 106 1 105 6 0 2  0 5 105 0 0 0  2 5 105 0 0 0
+frame
+# Rejected: with its two new attestations the concrete state would have 17
+block 107 1 106 7 0 2  0 6 106 0 0 0  1 6 106 2 5 105
+# The 16th attestation (with the pending finality pair (5, 105)): the concrete state is full
+att 1 6 106 2 5 105
+# Rejected: still one attestation too many
+block 107 1 106 7 0 2  0 6 106 0 0 0  1 6 106 2 5 105
+# Rejected by the full concrete state: new attestations
+att 2 13 0 0 0 0
+att 1 6 106 0 0 0
+att 1 6 106 3 5 105
+# Accepted at a full concrete state: attestations it already has (the first item, the last item, one
+# with a finality pair written with other upper bits of the flags, and the one with the 64-bit
+# maximum)
+att 0 1 100 0 0 0
+att 1 6 106 2 5 105
+att 1 4 103 7 3 102
+att 0 18446744073709551615 18446744073709551615 3 18446744073709551615 18446744073709551615
+# val >= n at a full concrete state
+att 3 1 100 0 0 0
+att 18446744073709551615 18446744073709551615 18446744073709551615 18446744073709551615 18446744073709551615 18446744073709551615
+# The node handler at a full concrete state. Rejected: new attestations (the second differs from one
+# the concrete state has only in the second quadword of the finality pair, the one passed on the
+# stack)
+nodeAtt 2 13 0 0 0 0
+nodeAtt 1 6 106 2 5 104
+# Accepted: attestations the concrete state already has (the first item, the last item, and the one
+# with the 64-bit maximum, whose finality pair is compared too)
+nodeAtt 0 1 100 0 0 0
+nodeAtt 1 6 106 2 5 105
+nodeAtt 0 18446744073709551615 18446744073709551615 3 18446744073709551615 18446744073709551615
+# val >= n at a full concrete state
+nodeAtt 3 1 100 0 0 0
+# Accepted at a full concrete state: a block that carries an attestation the concrete state already
+# has. One validator alone is no quorum: its bits stay in the chain state (target, progress, and the
+# finality bit for the pending pair).
+block 107 1 106 7 0 1  1 6 106 2 5 105
+# Frame at a concrete state full of attestations
+frame
+
+# ---- The capacity of the attestations one block carries (8) ----
+# Rejected: the block says it carries 9 attestations, and the 64-bit maximum
+block 108 1 107 8 0 9
+block 108 1 107 8 0 18446744073709551615
+# Accepted: 8 items, all the same attestation written with other upper bits of the flags
+block 108 1 107 8 0 8  1 6 106 2 5 105  1 6 106 6 5 105  1 6 106 10 5 105  1 6 106 18 5 105  1 6 106 2 5 105  1 6 106 34 5 105  1 6 106 66 5 105  1 6 106 18446744073709551614 5 105
+
+# ---- Up to the capacity of the blocks (16) ----
+# Accepted: no attestations; an item past the count with val >= n is not read. It is the 16th
+# block, and its slot is 2^63.
+block 109 1 108 9223372036854775808 0 0  3 1 100 0 0 0
+# Frame at a concrete state full of blocks (16) and of attestations (16)
+frame
+# Rejected: the concrete state is full of blocks (a new block that would otherwise be accepted; its
+# slot is the 64-bit maximum)
+block 117 1 109 18446744073709551615 0 0
+# Rejected at a full concrete state: a held root, and an argument that does not have an abstract
+# value
+block 109 1 108 9223372036854775808 0 0
+block 117 1 109 18446744073709551615 3 0
+
+# ---- The attestation duty: the capacities of the record (4 heights, 2 roots of timeouts) ----
+# Rejected: a target vote at height 6 with the finality pair (5, 105) needs two new heights, and
+# the record has three
+attest 0 106
+# An attestation: the second timeout at height 3. The height was entered by a timeout; the
+# pending pair (1, 100) is permitted, and the record already has its lock.
+attest 0 141
+# No attestation: the root is among the timeouts of the height (the second of them)
+attest 0 141
+# Rejected: a third root of a timeout at height 3
+attest 0 142
+# An attestation: a target vote at height 4, the fourth height of the record. The height was
+# entered by a timeout; the pending pair (2, 101) is not permitted, because the record has another
+# target and another lock at height 2.
+attest 0 143
+# Rejected: a target vote at height 5, which has no finality pair, needs a fifth height
+attest 0 105
+# An attestation: a timeout at height 4. The previous height is justified, but the record has
+# another target and timeouts at height 3 and does not permit the pair (3, 102).
+attest 0 103
+# No attestation: the source is the block 104, whose chain entered its height at the block 103
+attest 0 104
+# An attestation: a target vote at height 1, where the record has the lock but no target. Genesis
+# has neither a justified previous height nor a pending pair: no finality pair.
+attest 0 100
+# No attestation: the record has this target
+attest 2 100
+# Rejected at a full record: v >= n, and a source the concrete state does not have
+attest 3 106
+attest 0 110
+
+# ---- Attestation calls after the blocks ----
+att 0 5 105 0 0 0
+att 2 2 3 0 0 0
+att 3 2 3 0 0 0
+nodeAtt 0 5 105 0 0 0
+nodeAtt 2 2 3 0 0 0
+attest 1 106
+
+# ---- The restart of the AC at a full concrete state ----
+# A restart in the slot `m` itself: `F` is the block 102, so the block 101 is no longer in the tree
+restart 8 2
+# The node handler at a full concrete state: a restart in the slot `m` itself, and one in the slot
+# after it
+nodeRestart 9 2
+nodeRestart 12 3
+# A restart in the last slot that is not rejected for the upper bound on times (2^60 - 5), at its
+# first time, and one more in the same slot at its last time
+restart 4611686018427387884 1152921504606846971
+restart 4611686018427387887 1152921504606846971
+# Rejected: a slot before `m`, and the slot after `m`, whose 4·(s + k + 2) is 2^62
+restart 16 4
+restart 4611686018427387888 1152921504606846972
+# The node handler at a full concrete state. Rejected: the same two calls. Then the last accepted
+# restart of the list, in the slot `m` itself: the part of the AC state and the times of the blocks
+# in the final concrete state are those it leaves
+nodeRestart 16 4
+nodeRestart 4611686018427387888 1152921504606846972
+nodeRestart 4611686018427387886 1152921504606846971
+
+# ---- The frame at the end ----
+# Twice: the second call starts from the same concrete state and gives the same frame
+frame
+frame

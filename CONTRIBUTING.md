@@ -44,7 +44,7 @@ The CI of this repository (`.github/workflows/ci.yml`) checks the sign-off of ev
 - Do not move the pinned commits of verified-consensus and kraken (the `rev` in `lakefile.toml` and `lake-manifest.json`), and do not vendor a modified copy of either.
 - The x86-64 semantics and the printer are kraken's, at a pinned commit; this repository defines no semantics of its own. Please open an issue before proposing to change that.
 - Results on real x86-64 hardware are taken as correct. If the hardware disagrees with the semantics, fix the implementation, not the input list or the expected values.
-- Write code, comments and documents in English. `README.ja.md` is the Japanese copy of `README.md`; when you change one, please change the other in the same way.
+- Write code, comments and documents in English. `README.ja.md` is the Japanese copy of `README.md`; when you change one, please change the other in the same way. The maintainers generate the two panels of the README (the parts between the `panel` comments and the images in `docs/readme/`), so please leave those as they are.
 - Sign off every commit (see above).
 
 ## License
